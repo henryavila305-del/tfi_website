@@ -13,6 +13,12 @@
     }
   </script>
   <script type="module" src="./scoreboard.mjs"></script>
+  <script type="module">
+    const tabletLink = document.querySelector(".score-tablet-link");
+    const tabletUrl = new URL(location.href);
+    tabletUrl.searchParams.set("view", "tablet");
+    tabletLink.href = tabletUrl.href;
+  </script>
   <style>
     .score-page { position: relative; isolation: isolate; min-height: 100vh; background: #090c09; color: #f4f7f0; }
     .score-page::before {
@@ -457,7 +463,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .score-broadcast .score-just-updated { animation: none; }
     }
 
-    .score-tablet .site-header { display: none; }
+    .score-tablet .site-header,
+    .score-tablet .score-tablet-link { display: none; }
     .score-tablet .scoreboard { width: min(96%, 1440px); max-width: none; padding-block: 12px 28px; }
     .score-tablet .score-hero { padding: clamp(14px, 2.5vw, 28px); gap: 12px; }
     .score-tablet .score-title { font-size: clamp(24px, 5vw, 64px); }
@@ -504,6 +511,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div class="scoreboard-controls">
       <label>League <select id="scoreboard-league" disabled><option value="">All leagues</option></select></label>
       <a class="button small outline" href="./scores.html?view=broadcast">Broadcast view</a>
+      <a class="button small outline score-tablet-link" href="./scores.html?view=tablet">Tablet view</a>
     </div>
     <p id="scoreboard-status" class="scoreboard-meta" role="status">Loading scores…</p>
     <div id="scoreboard-games"></div>
