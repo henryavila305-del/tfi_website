@@ -83,8 +83,57 @@
             URL.revokeObjectURL(source);
           }
         }
+        const pinKey = "tfi-scoreboard-staff-pin";
+        const pinDialog = document.querySelector("#score-staff-dialog");
+        const pinInput = pinDialog.querySelector("input");
+        const pinError = pinDialog.querySelector("[role=status]");
+        const pinSubmit = pinDialog.querySelector("[type=submit]");
+        let pinAttempt = 0;
         setup.hidden = false;
         setup.addEventListener("click", () => {
+          pinAttempt++;
+          pinInput.value = "";
+          pinError.textContent = "";
+          pinSubmit.disabled = false;
+          try {
+            const configured = Boolean(localStorage.getItem(pinKey));
+            pinDialog.querySelector("h2").textContent = configured ? "Enter staff PIN" : "Create staff PIN";
+            pinInput.autocomplete = configured ? "current-password" : "new-password";
+            pinDialog.showModal();
+          } catch {
+            pinDialog.showModal();
+            pinError.textContent = "Staff settings are unavailable on this device.";
+            pinSubmit.disabled = true;
+          }
+        });
+        pinDialog.querySelector("[type=button]").addEventListener("click", () => pinDialog.close());
+        pinDialog.querySelector("form").addEventListener("submit", async event => {
+          event.preventDefault();
+          if (pinSubmit.disabled || !/^[0-9]{6}$/.test(pinInput.value)) return;
+          const attempt = pinAttempt;
+          pinSubmit.disabled = true;
+          pinError.textContent = "";
+          try {
+            const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pinInput.value));
+            if (!pinDialog.open || attempt !== pinAttempt) return;
+            const verifier = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+            const saved = localStorage.getItem(pinKey);
+            if (saved && saved !== verifier) {
+              pinError.textContent = "Incorrect staff PIN.";
+              pinInput.select();
+              return;
+            }
+            if (!saved) localStorage.setItem(pinKey, verifier);
+            pinInput.value = "";
+            pinDialog.close();
+            openVenueSetup();
+          } catch {
+            if (pinDialog.open && attempt === pinAttempt) pinError.textContent = "Staff settings are unavailable on this device.";
+          } finally {
+            if (attempt === pinAttempt) pinSubmit.disabled = false;
+          }
+        });
+        function openVenueSetup() {
           editSession++;
           input.value = branding.name;
           fileInput.value = "";
@@ -93,7 +142,7 @@
           save.disabled = false;
           error.textContent = "";
           dialog.showModal();
-        });
+        }
         dialog.querySelector(".score-venue-cancel").addEventListener("click", () => dialog.close());
         dialog.querySelector("form").addEventListener("submit", async event => {
           event.preventDefault();
@@ -620,14 +669,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .score-venue-setup { margin-top: 12px; min-height: 44px; cursor: pointer; }
     .score-hero > div { min-width: 0; }
     .score-kicker { overflow-wrap: anywhere; }
-    #score-venue-dialog {
+    :is(#score-venue-dialog, #score-staff-dialog) {
       width: min(90vw, 420px); padding: 20px; border: 1px solid #627655;
       border-radius: 8px; background: #151c14; color: #f4f7f0;
     }
-    #score-venue-dialog::backdrop { background: #000a; }
-    #score-venue-dialog form { display: grid; gap: 12px; }
-    #score-venue-dialog input:not([type=checkbox]) { width: 100%; min-height: 44px; padding: 8px; font: inherit; }
-    #score-venue-dialog button { min-height: 44px; cursor: pointer; }
+    :is(#score-venue-dialog, #score-staff-dialog)::backdrop { background: #000a; }
+    :is(#score-venue-dialog, #score-staff-dialog) form { display: grid; gap: 12px; }
+    :is(#score-venue-dialog, #score-staff-dialog) input:not([type=checkbox]) { width: 100%; min-height: 44px; padding: 8px; font: inherit; }
+    :is(#score-venue-dialog, #score-staff-dialog) button { min-height: 44px; cursor: pointer; }
     .score-page .site-header .original-logo,
     .score-page .score-hero > img {
       mix-blend-mode: screen;
@@ -693,6 +742,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <strong>THEFAVINDEX.COM</strong> · Scores via ESPN · Refreshes every 10 seconds <span class="score-coverage">· College coverage: FBS football and Division I men’s basketball</span>
       <div><button class="button small outline score-venue-setup" type="button" hidden>Venue setup</button></div>
     </footer>
+    <dialog id="score-staff-dialog" aria-labelledby="score-staff-title">
+      <form>
+        <h2 id="score-staff-title">Staff PIN</h2>
+        <label for="score-staff-pin">Six-digit PIN</label>
+        <input id="score-staff-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+        <div role="status"></div>
+        <div>
+          <button class="button small outline" type="button">Cancel</button>
+          <button class="button small outline" type="submit">Continue</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="score-venue-dialog" aria-labelledby="score-venue-title">
       <form>
         <h2 id="score-venue-title">Venue branding</h2>
