@@ -87,9 +87,13 @@ function gameCard(sport, game, state, increases) {
     const tag = element('span', team.team?.abbreviation || (team.homeAway === 'home' ? 'HOME' : 'AWAY'), 'score-team-tag');
     tag.setAttribute('aria-hidden', 'true');
     row.append(tag, element('span', team.team?.displayName || team.team?.name || 'Team TBD', 'score-team-name'));
-    if (broadcast && team.team?.logo) {
+    if (team.team?.logo) {
       const logo = element('img', '', 'score-team-logo');
       logo.alt = '';
+      const logoSize = pageUrl.searchParams.get('view') === 'tablet' ? 40 : 34;
+      logo.width = logoSize;
+      logo.height = logoSize;
+      logo.style.objectFit = 'contain';
       logo.hidden = true;
       logo.addEventListener('load', () => {
         tag.hidden = true;
