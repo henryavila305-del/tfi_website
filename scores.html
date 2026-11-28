@@ -457,15 +457,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .score-broadcast .score-just-updated { animation: none; }
     }
 
-    .score-tablet .site-header,
-    .score-tablet .scoreboard-controls > a { display: none; }
+    .score-tablet .site-header { display: none; }
     .score-tablet .scoreboard { width: min(96%, 1440px); max-width: none; padding-block: 12px 28px; }
     .score-tablet .score-hero { padding: clamp(14px, 2.5vw, 28px); gap: 12px; }
     .score-tablet .score-title { font-size: clamp(24px, 5vw, 64px); }
     .score-tablet .score-hero img { width: clamp(48px, 8vw, 90px); }
     .score-tablet .scoreboard-controls { margin-block: 14px; }
     .score-tablet .scoreboard-controls nav { width: 100%; }
-    .score-tablet .scoreboard-controls nav a.button {
+    .score-tablet .scoreboard-controls a.button {
       flex: 1 0 auto;
       min-height: 48px;
       display: inline-flex;
@@ -474,6 +473,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       padding: 8px 12px;
       font-size: 15px;
     }
+    .score-tablet .scoreboard-controls > a.button { flex: 0 0 auto; }
     .score-tablet .scoreboard-grid {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     }
