@@ -32,45 +32,95 @@
     const view = currentUrl.searchParams.get("view");
     const fromTablet = currentUrl.searchParams.get("return") === "tablet";
     if (view === "tablet" || (view === "broadcast" && fromTablet)) {
-      const key = "tfi-scoreboard-venue";
+      const key = "tfi-scoreboard-branding";
       const heading = document.querySelector("#score-venue-heading");
-      const showName = name => {
-        heading.textContent = name;
-        heading.hidden = !name;
-      };
-      let name = "";
+      const logo = document.querySelector("#score-venue-logo");
+      let branding = { name: "", logo: "" };
       try {
-        name = (localStorage.getItem(key) || "").slice(0, 48);
+        const saved = localStorage.getItem(key);
+        branding = saved ? JSON.parse(saved) : {
+          name: (localStorage.getItem("tfi-scoreboard-venue") || "").slice(0, 48), logo: "",
+        };
       } catch {
-        // The scoreboard still works when device storage is unavailable.
+        // Device storage is optional for the scoreboard.
       }
-      showName(name);
+      function showBranding() {
+        heading.textContent = branding.name;
+        heading.hidden = !branding.name;
+        logo.hidden = !branding.logo;
+        if (branding.logo) logo.src = branding.logo;
+        else logo.removeAttribute("src");
+      }
+      showBranding();
 
       if (view === "tablet") {
         const setup = document.querySelector(".score-venue-setup");
         const dialog = document.querySelector("#score-venue-dialog");
-        const input = dialog.querySelector("input");
+        const input = dialog.querySelector("#score-venue-name");
+        const fileInput = dialog.querySelector("#score-venue-file");
+        const removeLogo = dialog.querySelector("#score-venue-remove-logo");
+        const save = dialog.querySelector("[type=submit]");
         const error = dialog.querySelector("[role=status]");
+        let editSession = 0;
+        async function prepareLogo(file) {
+          if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 8000000) {
+            throw new Error("Choose a PNG, JPG, or WebP under 8 MB.");
+          }
+          const source = URL.createObjectURL(file);
+          try {
+            const image = new Image();
+            image.src = source;
+            await image.decode();
+            const scale = Math.min(1, 640 / Math.max(image.naturalWidth, image.naturalHeight));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+            canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL("image/png");
+          } catch {
+            throw new Error("This image couldn’t be opened. Try a different logo file.");
+          } finally {
+            URL.revokeObjectURL(source);
+          }
+        }
         setup.hidden = false;
         setup.addEventListener("click", () => {
-          input.value = name;
+          editSession++;
+          input.value = branding.name;
+          fileInput.value = "";
+          removeLogo.checked = false;
+          removeLogo.disabled = !branding.logo;
+          save.disabled = false;
           error.textContent = "";
           dialog.showModal();
         });
         dialog.querySelector(".score-venue-cancel").addEventListener("click", () => dialog.close());
-        dialog.querySelector("form").addEventListener("submit", event => {
+        dialog.querySelector("form").addEventListener("submit", async event => {
           event.preventDefault();
-          const nextName = input.value.trim().slice(0, 48);
+          const session = editSession;
+          const nextBranding = {
+            name: input.value.trim().slice(0, 48),
+            logo: removeLogo.checked ? "" : branding.logo,
+          };
+          const file = fileInput.files[0];
+          save.disabled = true;
+          error.textContent = "";
           try {
-            if (nextName) localStorage.setItem(key, nextName);
-            else localStorage.removeItem(key);
-          } catch {
-            error.textContent = "This device couldn’t save the venue name.";
-            return;
+            if (file) nextBranding.logo = await prepareLogo(file);
+            if (!dialog.open || session !== editSession) return;
+            try {
+              localStorage.setItem(key, JSON.stringify(nextBranding));
+            } catch {
+              throw new Error("This device couldn’t save the venue branding.");
+            }
+            branding = nextBranding;
+            showBranding();
+            dialog.close();
+          } catch (problem) {
+            if (dialog.open && session === editSession) error.textContent = problem.message;
+          } finally {
+            if (session === editSession) save.disabled = false;
           }
-          name = nextName;
-          showName(name);
-          dialog.close();
         });
       }
     }
@@ -555,6 +605,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .score-tablet .scoreboard-team strong { font-size: clamp(30px, 4vw, 52px); }
     .score-tablet .score-game-status { font-size: clamp(13px, 1.6vw, 17px); }
     .score-venue-setup[hidden] { display: none; }
+    #score-venue-logo:not([hidden]) {
+      display: block; align-self: center; width: auto; height: auto;
+      max-width: min(38vw, 220px); max-height: clamp(40px, 10vh, 110px);
+      margin: 0 auto 8px; object-fit: contain;
+    }
     .score-venue-heading {
       margin: 0 0 clamp(8px, 1.5vh, 16px);
       color: #e9ffd0;
@@ -571,7 +626,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     #score-venue-dialog::backdrop { background: #000a; }
     #score-venue-dialog form { display: grid; gap: 12px; }
-    #score-venue-dialog input { width: 100%; min-height: 44px; padding: 8px; font: inherit; }
+    #score-venue-dialog input:not([type=checkbox]) { width: 100%; min-height: 44px; padding: 8px; font: inherit; }
     #score-venue-dialog button { min-height: 44px; cursor: pointer; }
   </style>
 </head>
@@ -585,6 +640,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <a href="./#picks">Free picks</a>
   </header>
   <main id="main" class="wrap scoreboard" tabindex="-1">
+    <img id="score-venue-logo" alt="Venue logo" hidden>
     <div id="score-venue-heading" class="score-venue-heading" hidden></div>
     <div class="score-hero">
       <div>
@@ -623,10 +679,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </footer>
     <dialog id="score-venue-dialog" aria-labelledby="score-venue-title">
       <form>
-        <h2 id="score-venue-title">Venue name</h2>
+        <h2 id="score-venue-title">Venue branding</h2>
         <label for="score-venue-name">Bar or restaurant name</label>
         <input id="score-venue-name" maxlength="48" autocomplete="off">
-        <small>Leave blank to show The Favorite Index.</small>
+        <label for="score-venue-file">Venue logo</label>
+        <input id="score-venue-file" type="file" accept="image/png,image/jpeg,image/webp">
+        <label><input id="score-venue-remove-logo" type="checkbox"> Remove saved logo</label>
         <div role="status"></div>
         <div>
           <button class="button small outline score-venue-cancel" type="button">Cancel</button>
