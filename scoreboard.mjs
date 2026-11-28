@@ -32,6 +32,9 @@ let broadcastPageCount = 1;
 let broadcastState = '';
 let refreshing = false;
 let previousScores = new Map();
+let focusedGameId = '';
+let gameDialog;
+let gameDialogBody;
 if (broadcast) document.body.classList.add('score-broadcast');
 
 if (selectedSport) {
@@ -71,7 +74,68 @@ function element(tag, content, className) {
   return node;
 }
 
-function gameCard(sport, game, state, increases) {
+function showGame(match, increases) {
+  if (!match) {
+    gameDialogBody.replaceChildren(element('li', 'This game is no longer on the current scoreboard.'));
+    return;
+  }
+  const { sport, game, state } = match;
+  const card = gameCard(sport, game, state, increases, false);
+  card.style.width = '100%';
+  card.querySelector('.score-game-status').style.fontSize = 'clamp(15px, 3vw, 28px)';
+  for (const row of card.querySelectorAll('.scoreboard-team')) {
+    Object.assign(row.style, {
+      minHeight: 'clamp(76px, 22vh, 190px)',
+      padding: 'clamp(10px, 2.5vw, 36px)',
+      gap: 'clamp(8px, 2vw, 28px)',
+      fontSize: 'clamp(18px, 4.5vw, 64px)',
+    });
+    const score = row.querySelector('strong');
+    if (score) score.style.fontSize = 'clamp(36px, 10vw, 140px)';
+    const logo = row.querySelector('img');
+    if (logo) {
+      logo.style.width = 'clamp(32px, 9vw, 120px)';
+      logo.style.height = 'auto';
+    }
+  }
+  gameDialogBody.replaceChildren(card);
+}
+
+function openGame(id, match, increases) {
+  if (!gameDialog) {
+    gameDialog = element('dialog');
+    gameDialog.setAttribute('aria-label', 'Single game scoreboard');
+    Object.assign(gameDialog.style, {
+      boxSizing: 'border-box', width: '100%', height: '100%', maxWidth: 'none',
+      maxHeight: 'none', margin: '0', border: '0', padding: 'clamp(12px, 4vw, 48px)',
+      background: '#090c09', color: '#f4f7f0',
+    });
+    const close = element('button', 'Back to scores', 'button small outline');
+    close.type = 'button';
+    close.style.minHeight = '48px';
+    close.addEventListener('click', () => gameDialog.close());
+    const venue = document.querySelector('#score-venue-heading')?.textContent;
+    const title = element('h2', venue || 'The Favorite Index');
+    title.style.textAlign = 'center';
+    gameDialogBody = element('ul');
+    Object.assign(gameDialogBody.style, {
+      listStyle: 'none', padding: '0', width: '100%', maxWidth: '1200px', margin: '24px auto',
+    });
+    gameDialog.append(close, title, gameDialogBody);
+    gameDialog.addEventListener('close', () => {
+      const trigger = [...board.querySelectorAll('[data-game-id]')]
+        .find(button => button.dataset.gameId === focusedGameId);
+      focusedGameId = '';
+      (trigger ?? controls.querySelector('nav a'))?.focus({ preventScroll: true });
+    });
+    document.body.append(gameDialog);
+  }
+  focusedGameId = id;
+  showGame(match, increases);
+  gameDialog.showModal();
+}
+
+function gameCard(sport, game, state, increases, clickable = !broadcast) {
   const card = element('li', '', 'scoreboard-game');
   card.dataset.state = state;
   const gameStatus = game.status ?? game.competitions[0].status;
@@ -108,6 +172,26 @@ function gameCard(sport, game, state, increases) {
       row.append(score);
     }
     card.append(row);
+  }
+  if (clickable && game.id != null) {
+    const id = sport + ':' + game.id;
+    const button = element('button');
+    button.type = 'button';
+    button.dataset.gameId = id;
+    const names = teams.map(team => team.team?.displayName || team.team?.name || 'Team TBD');
+    button.setAttribute('aria-label', 'Open game: ' + names.join(' vs. '));
+    card.style.position = 'relative';
+    Object.assign(button.style, {
+      position: 'absolute', inset: '0', border: '0', background: 'transparent',
+      cursor: 'pointer', outlineOffset: '-3px',
+    });
+    button.addEventListener('click', () => openGame(id, { sport, game, state }, increases));
+    const hint = element('div', 'View game ↗');
+    hint.setAttribute('aria-hidden', 'true');
+    Object.assign(hint.style, {
+      padding: '6px 14px', textAlign: 'right', color: '#baff19', fontSize: '12px',
+    });
+    card.append(hint, button);
   }
   return card;
 }
@@ -197,7 +281,13 @@ function render() {
     }
     fragment.append(section);
   }
+  const selectedCardId = document.activeElement?.dataset.gameId;
   board.replaceChildren(fragment);
+  if (selectedCardId) {
+    [...board.querySelectorAll('[data-game-id]')]
+      .find(button => button.dataset.gameId === selectedCardId)?.focus({ preventScroll: true });
+  }
+  if (gameDialog?.open) showGame(games.get(focusedGameId), increases);
   const validTimes = timestamps.filter(Number.isFinite);
   const updated = validTimes.length ? 'Scores checked at ' + displayTime.format(Math.min(...validTimes)) + ' CT.' : '';
   const unavailable = missing.size ? 'Updates unavailable for ' + [...missing].join(', ') + '. Any displayed scores for those leagues may be delayed.' : '';
