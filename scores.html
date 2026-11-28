@@ -30,6 +30,48 @@
 
     const currentUrl = new URL(location.href);
     const view = currentUrl.searchParams.get("view");
+    const fromTablet = currentUrl.searchParams.get("return") === "tablet";
+    if (view === "tablet" || (view === "broadcast" && fromTablet)) {
+      const key = "tfi-scoreboard-venue";
+      const heading = document.querySelector(".score-kicker");
+      const defaultName = heading.textContent;
+      const showName = name => { heading.textContent = name || defaultName; };
+      let name = "";
+      try {
+        name = (localStorage.getItem(key) || "").slice(0, 48);
+      } catch {
+        // The scoreboard still works when device storage is unavailable.
+      }
+      showName(name);
+
+      if (view === "tablet") {
+        const setup = document.querySelector(".score-venue-setup");
+        const dialog = document.querySelector("#score-venue-dialog");
+        const input = dialog.querySelector("input");
+        const error = dialog.querySelector("[role=status]");
+        setup.hidden = false;
+        setup.addEventListener("click", () => {
+          input.value = name;
+          error.textContent = "";
+          dialog.showModal();
+        });
+        dialog.querySelector(".score-venue-cancel").addEventListener("click", () => dialog.close());
+        dialog.querySelector("form").addEventListener("submit", event => {
+          event.preventDefault();
+          const nextName = input.value.trim().slice(0, 48);
+          try {
+            if (nextName) localStorage.setItem(key, nextName);
+            else localStorage.removeItem(key);
+          } catch {
+            error.textContent = "This device couldn’t save the venue name.";
+            return;
+          }
+          name = nextName;
+          showName(name);
+          dialog.close();
+        });
+      }
+    }
     if (view === "tablet") {
       currentUrl.searchParams.set("view", "broadcast");
       currentUrl.searchParams.set("return", "tablet");
@@ -510,6 +552,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .score-tablet .scoreboard-team { min-height: 56px; font-size: clamp(16px, 2vw, 22px); }
     .score-tablet .scoreboard-team strong { font-size: clamp(30px, 4vw, 52px); }
     .score-tablet .score-game-status { font-size: clamp(13px, 1.6vw, 17px); }
+    .score-venue-setup[hidden] { display: none; }
+    .score-venue-setup { margin-top: 12px; min-height: 44px; cursor: pointer; }
+    .score-hero > div { min-width: 0; }
+    .score-kicker { overflow-wrap: anywhere; }
+    #score-venue-dialog {
+      width: min(90vw, 420px); padding: 20px; border: 1px solid #627655;
+      border-radius: 8px; background: #151c14; color: #f4f7f0;
+    }
+    #score-venue-dialog::backdrop { background: #000a; }
+    #score-venue-dialog form { display: grid; gap: 12px; }
+    #score-venue-dialog input { width: 100%; min-height: 44px; padding: 8px; font: inherit; }
+    #score-venue-dialog button { min-height: 44px; cursor: pointer; }
   </style>
 </head>
 <body class="score-page">
@@ -555,7 +609,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <button type="button" aria-pressed="false" aria-label="Pause headlines">Pause</button>
       </section>
       <strong>THEFAVINDEX.COM</strong> · Scores via ESPN · Refreshes every 10 seconds <span class="score-coverage">· College coverage: FBS football and Division I men’s basketball</span>
+      <div><button class="button small outline score-venue-setup" type="button" hidden>Venue setup</button></div>
     </footer>
+    <dialog id="score-venue-dialog" aria-labelledby="score-venue-title">
+      <form>
+        <h2 id="score-venue-title">Venue name</h2>
+        <label for="score-venue-name">Bar or restaurant name</label>
+        <input id="score-venue-name" maxlength="48" autocomplete="off">
+        <small>Leave blank to show The Favorite Index.</small>
+        <div role="status"></div>
+        <div>
+          <button class="button small outline score-venue-cancel" type="button">Cancel</button>
+          <button class="button small outline" type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
     <noscript>Enable JavaScript to see scores.</noscript>
   </main>
 </body>
