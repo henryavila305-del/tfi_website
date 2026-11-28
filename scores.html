@@ -10,6 +10,14 @@
   <script>
     if (new URLSearchParams(location.search).get('view') === 'tablet') {
       document.documentElement.classList.add('score-tablet');
+      document.title = 'TFI Scoreboard';
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = '/tfi-scoreboard.webmanifest';
+      const touchIcon = document.createElement('link');
+      touchIcon.rel = 'apple-touch-icon';
+      touchIcon.href = '/tfi-scoreboard-192.png';
+      document.head.append(manifestLink, touchIcon);
     }
   </script>
   <script type="module" src="./scoreboard.mjs"></script>

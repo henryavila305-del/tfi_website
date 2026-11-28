@@ -1,0 +1,22 @@
+{
+  "id": "/scores.html?view=tablet",
+  "name": "TFI Scoreboard",
+  "short_name": "TFI Scoreboard",
+  "start_url": "/scores.html?view=tablet",
+  "scope": "/scores.html",
+  "display": "standalone",
+  "background_color": "#090c09",
+  "theme_color": "#101210",
+  "icons": [
+    {
+      "src": "/tfi-scoreboard-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/tfi-scoreboard-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
