@@ -33,9 +33,11 @@
     const fromTablet = currentUrl.searchParams.get("return") === "tablet";
     if (view === "tablet" || (view === "broadcast" && fromTablet)) {
       const key = "tfi-scoreboard-venue";
-      const heading = document.querySelector(".score-kicker");
-      const defaultName = heading.textContent;
-      const showName = name => { heading.textContent = name || defaultName; };
+      const heading = document.querySelector("#score-venue-heading");
+      const showName = name => {
+        heading.textContent = name;
+        heading.hidden = !name;
+      };
       let name = "";
       try {
         name = (localStorage.getItem(key) || "").slice(0, 48);
@@ -553,6 +555,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .score-tablet .scoreboard-team strong { font-size: clamp(30px, 4vw, 52px); }
     .score-tablet .score-game-status { font-size: clamp(13px, 1.6vw, 17px); }
     .score-venue-setup[hidden] { display: none; }
+    .score-venue-heading {
+      margin: 0 0 clamp(8px, 1.5vh, 16px);
+      color: #e9ffd0;
+      text-align: center;
+      font: 900 clamp(20px, 4vw, 46px)/1.1 TFIHeavy, Arial, sans-serif;
+      overflow-wrap: anywhere;
+    }
     .score-venue-setup { margin-top: 12px; min-height: 44px; cursor: pointer; }
     .score-hero > div { min-width: 0; }
     .score-kicker { overflow-wrap: anywhere; }
@@ -576,6 +585,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <a href="./#picks">Free picks</a>
   </header>
   <main id="main" class="wrap scoreboard" tabindex="-1">
+    <div id="score-venue-heading" class="score-venue-heading" hidden></div>
     <div class="score-hero">
       <div>
         <div class="score-kicker">The Favorite Index</div>
