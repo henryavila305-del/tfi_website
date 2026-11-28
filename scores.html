@@ -17,7 +17,20 @@
     const tabletLink = document.querySelector(".score-tablet-link");
     const tabletUrl = new URL(location.href);
     tabletUrl.searchParams.set("view", "tablet");
+    tabletUrl.searchParams.delete("return");
     tabletLink.href = tabletUrl.href;
+
+    const currentUrl = new URL(location.href);
+    const view = currentUrl.searchParams.get("view");
+    if (view === "tablet") {
+      currentUrl.searchParams.set("view", "broadcast");
+      currentUrl.searchParams.set("return", "tablet");
+      document.querySelector(".scoreboard-controls a[href*='view=broadcast']").href = currentUrl.href;
+    } else if (view === "broadcast" && currentUrl.searchParams.get("return") === "tablet") {
+      const backLink = document.querySelector(".score-back-to-tablet");
+      backLink.href = tabletUrl.href;
+      backLink.hidden = false;
+    }
   </script>
   <style>
     .score-page { position: relative; isolation: isolate; min-height: 100vh; background: #090c09; color: #f4f7f0; }
@@ -463,6 +476,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .score-broadcast .score-just-updated { animation: none; }
     }
 
+    .score-back-to-tablet[hidden] { display: none; }
+    .score-back-to-tablet:not([hidden]) { align-self: flex-start; margin-top: 10px; min-height: 44px; }
     .score-tablet .site-header,
     .score-tablet .score-tablet-link { display: none; }
     .score-tablet .scoreboard { width: min(96%, 1440px); max-width: none; padding-block: 12px 28px; }
@@ -513,6 +528,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <a class="button small outline" href="./scores.html?view=broadcast">Broadcast view</a>
       <a class="button small outline score-tablet-link" href="./scores.html?view=tablet">Tablet view</a>
     </div>
+    <a class="button small outline score-back-to-tablet" href="./scores.html?view=tablet" hidden>Back to Tablet view</a>
     <p id="scoreboard-status" class="scoreboard-meta" role="status">Loading scores…</p>
     <div id="scoreboard-games"></div>
     <footer class="score-footer scoreboard-meta">
