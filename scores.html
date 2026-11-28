@@ -628,6 +628,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     #score-venue-dialog form { display: grid; gap: 12px; }
     #score-venue-dialog input:not([type=checkbox]) { width: 100%; min-height: 44px; padding: 8px; font: inherit; }
     #score-venue-dialog button { min-height: 44px; cursor: pointer; }
+    .score-page .site-header .original-logo,
+    .score-page .score-hero > img {
+      mix-blend-mode: screen;
+    }
+    .score-page .site-header .original-logo img,
+    .score-page .score-hero > img {
+      mask-image: radial-gradient(ellipse 72% 72% at center, #000 52%, transparent 100%);
+    }
+    .score-page:not(.score-broadcast) .scoreboard-team .score-team-logo:not([hidden]) {
+      box-sizing: border-box;
+      display: block;
+      padding: 4px;
+      border: 1px solid #f5f7ee;
+      border-radius: 7px;
+      background: #e7ebdf;
+    }
   </style>
 </head>
 <body class="score-page">
