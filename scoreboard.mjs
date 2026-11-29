@@ -26,6 +26,8 @@ const broadcast = pageUrl.searchParams.get('view') === 'broadcast';
 const tablet = pageUrl.searchParams.get('view') === 'tablet';
 const requestedSport = pageUrl.searchParams.get('sport')?.toUpperCase();
 const selectedSport = leagues.includes(requestedSport) ? requestedSport : '';
+const soccerCompetition = selectedSport === 'SOCCER' ? (pageUrl.searchParams.get('competition') || '').slice(0, 100) : '';
+let competitionSelect;
 const selectedLeagues = selectedSport ? [selectedSport] : leagues;
 const fromTablet = broadcast && pageUrl.searchParams.get('return') === 'tablet';
 const followingKey = 'tfi-scoreboard-following-' + (tablet || fromTablet ? 'tablet' : 'public');
@@ -76,6 +78,7 @@ if (!broadcast) {
     const url = new URL(pageUrl);
     if (sport) url.searchParams.set('sport', sport.toLowerCase());
     else url.searchParams.delete('sport');
+    if (sport !== 'SOCCER') url.searchParams.delete('competition');
     const link = element('a', label, 'button small outline');
     link.href = url.href;
     if (sport === selectedSport) {
@@ -108,6 +111,21 @@ if (!broadcast) {
   });
   search.append(searchInput);
   status.before(search);
+  if (selectedSport === 'SOCCER') {
+    const filter = element('label', '', 'scoreboard-meta');
+    filter.append(element('strong', 'Competition'));
+    competitionSelect = element('select');
+    competitionSelect.style.minHeight = '44px';
+    competitionSelect.append(new Option('All competitions', ''));
+    competitionSelect.addEventListener('change', () => {
+      const url = new URL(pageUrl);
+      if (competitionSelect.value) url.searchParams.set('competition', competitionSelect.value);
+      else url.searchParams.delete('competition');
+      location.assign(url.href);
+    });
+    filter.append(competitionSelect);
+    controls.append(filter);
+  }
 
   const broadcastLink = controls.querySelector('a[href*="view=broadcast"]');
   const broadcastUrl = new URL(pageUrl);
@@ -229,6 +247,7 @@ function resetForNextGuest() {
   const reset = element('a', 'Reset to All Sports', 'button small outline');
   const destination = new URL(pageUrl);
   destination.searchParams.delete('sport');
+  destination.searchParams.delete('competition');
   destination.searchParams.delete('return');
   destination.hash = '';
   reset.href = destination.href;
@@ -256,7 +275,7 @@ function gameCard(sport, game, state, increases, clickable = !broadcast) {
   const start = displayTime.format(new Date(game.date)) + ' CT';
   const scheduled = state === 'pre';
   const header = element('div', '', 'score-game-status');
-  header.append(element('b', sport), element('span', scheduled ? start : detail || start));
+  header.append(element('b', sport === 'SOCCER' ? game.competition || 'Soccer' : sport), element('span', scheduled ? start : detail || start));
   card.append(header);
   const teams = game.competitions[0].competitors;
   for (const team of [...teams].sort((a, b) => Number(a.homeAway === 'home') - Number(b.homeAway === 'home'))) {
@@ -374,8 +393,18 @@ function render() {
     }
     previousScores = currentScores;
   }
-  const allGames = [...games.values()].filter(({ sport, game, onSlate }) =>
-    onSlate && visibleLeagues.includes(sport) && (!searching || matchesTeamSearch(game, searchTerms)));
+  const slate = [...games.values()].filter(({ sport, onSlate }) => onSlate && visibleLeagues.includes(sport));
+  if (competitionSelect) {
+    const names = [...new Set(slate.filter(({ sport }) => sport === 'SOCCER')
+      .map(({ game }) => game.competition).concat(soccerCompetition).filter(Boolean))].sort();
+    const current = [...competitionSelect.options].slice(1).map(option => option.value);
+    if (JSON.stringify(current) !== JSON.stringify(names)) {
+      competitionSelect.replaceChildren(new Option('All competitions', ''), ...names.map(name => new Option(name, name)));
+      competitionSelect.value = soccerCompetition;
+    }
+  }
+  const allGames = slate.filter(({ game }) => searching ? matchesTeamSearch(game, searchTerms)
+    : !soccerCompetition || game.competition === soccerCompetition);
   const groups = sections.map(([state, label]) => ({
     state, label,
     matches: allGames.filter(game => game.state === state)
