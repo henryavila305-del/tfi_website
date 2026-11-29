@@ -241,6 +241,7 @@
       const backLink = document.querySelector(".score-back-from-broadcast");
       const backUrl = new URL(tabletUrl);
       backUrl.searchParams.delete("controls");
+      backUrl.searchParams.delete("following");
       if (!fromTablet) backUrl.searchParams.delete("view");
       backLink.href = backUrl.href;
       backLink.textContent = fromTablet ? "Back to Tablet view" : "Back to Live Scores";

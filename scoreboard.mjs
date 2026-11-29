@@ -29,6 +29,7 @@ const selectedSport = leagues.includes(requestedSport) ? requestedSport : '';
 const soccerCompetition = selectedSport === 'SOCCER' ? (pageUrl.searchParams.get('competition') || '').slice(0, 100) : '';
 let competitionSelect;
 const selectedLeagues = selectedSport ? [selectedSport] : leagues;
+const followingOnly = broadcast && pageUrl.searchParams.get('following') === '1';
 const fromTablet = broadcast && pageUrl.searchParams.get('return') === 'tablet';
 const followingKey = 'tfi-scoreboard-following-' + (tablet || fromTablet ? 'tablet' : 'public');
 const following = new Map();
@@ -415,12 +416,12 @@ function render() {
   if (broadcast) {
     const followMatches = [...following.keys()].map(id => games.get(id)).filter(Boolean);
     const slateMode = groups[0].matches.length ? 'live' : 'schedule';
-    const mode = followMatches.length ? 'following:' + slateMode : slateMode;
+    const mode = followingOnly ? 'following-only' : followMatches.length ? 'following:' + slateMode : slateMode;
     if (mode !== broadcastState) {
       broadcastState = mode;
       broadcastPage = 0;
     }
-    const activeGroups = slateMode === 'live' ? [groups[0]] : groups.filter(group => group.matches.length);
+    const activeGroups = followingOnly ? [] : slateMode === 'live' ? [groups[0]] : groups.filter(group => group.matches.length);
     if (followMatches.length) activeGroups.unshift({ state: 'following', label: 'Following', matches: followMatches });
     const pages = activeGroups.flatMap(group =>
       Array.from({ length: Math.ceil(group.matches.length / gamesPerPage) }, (_, page) => ({
@@ -429,7 +430,8 @@ function render() {
       })));
     broadcastPageCount = Math.max(1, pages.length);
     broadcastPage %= broadcastPageCount;
-    visibleGroups = [pages[broadcastPage] ?? groups[0]];
+    const emptyFollowing = { state: 'following', label: 'Following', matches: [] };
+    visibleGroups = [pages[broadcastPage] ?? (followingOnly ? emptyFollowing : groups[0])];
   }
   const fragment = document.createDocumentFragment();
   if (!broadcast && !searching && following.size) {
@@ -451,7 +453,14 @@ function render() {
     Object.assign(header.style, {
       display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px', marginBottom: '12px',
     });
-    header.append(heading, clear);
+    const tvUrl = new URL(pageUrl);
+    tvUrl.searchParams.set('view', 'broadcast');
+    tvUrl.searchParams.set('following', '1');
+    if (tablet) tvUrl.searchParams.set('return', 'tablet');
+    const tvLink = element('a', 'Following-only TV', 'button small outline');
+    tvLink.style.minHeight = '44px';
+    tvLink.href = tvUrl.href;
+    header.append(heading, tvLink, clear);
     section.append(header);
     const list = element('ul', '', 'scoreboard-grid');
     for (const id of following.keys()) {
@@ -495,7 +504,10 @@ function render() {
       for (const match of matches) list.append(gameCard(match.sport, match.game, match.state, increases));
       section.append(list);
     } else {
-      section.append(element('p', missing.size ? 'No live games in the available scores.' : noGamesToday ? 'No games scheduled today.' : 'No games live right now.'));
+      const emptyMessage = followingOnly
+        ? (following.size ? 'Waiting for followed game scores.' : 'Follow games on Live Scores to see them here.')
+        : (missing.size ? 'No live games in the available scores.' : noGamesToday ? 'No games scheduled today.' : 'No games live right now.');
+      section.append(element('p', emptyMessage));
     }
     fragment.append(section);
   }
