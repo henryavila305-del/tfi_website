@@ -27,6 +27,7 @@ const requestedSport = pageUrl.searchParams.get('sport')?.toUpperCase();
 const selectedSport = leagues.includes(requestedSport) ? requestedSport : '';
 const selectedLeagues = selectedSport ? [selectedSport] : leagues;
 const gamesPerPage = 6;
+const staleAfterMs = 45000;
 let broadcastPage = 0;
 let broadcastPageCount = 1;
 let broadcastState = '';
@@ -35,6 +36,7 @@ let previousScores = new Map();
 let focusedGameId = '';
 let gameDialog;
 let gameDialogBody;
+let gameDialogStatus;
 if (broadcast) document.body.classList.add('score-broadcast');
 
 if (selectedSport) {
@@ -74,7 +76,29 @@ function element(tag, content, className) {
   return node;
 }
 
+function updateScoreStatus(node, feedsToCheck, now = Date.now()) {
+  const timestamps = [];
+  const delayed = new Set();
+  for (const [key, feed] of feedsToCheck) {
+    const time = Date.parse(feed.updatedAt);
+    if (Number.isFinite(time)) timestamps.push(time);
+    if (feed.failed || now - time > staleAfterMs) delayed.add(key.split(':')[0]);
+  }
+  const offline = navigator.onLine === false;
+  const warning = offline ? 'Offline. Reconnecting automatically.'
+    : delayed.size ? 'Score updates delayed for ' + [...delayed].join(', ') + '. Retrying automatically.' : '';
+  const checked = timestamps.length
+    ? 'Scores last checked at ' + displayTime.format(Math.min(...timestamps)) + ' CT.'
+    : warning ? 'Waiting for scores.' : 'Loading scores…';
+  const message = [warning, checked].filter(Boolean).join(' ');
+  if (node.textContent !== message) node.textContent = message;
+  node.style.color = warning ? '#ffcf70' : '';
+  node.style.fontWeight = warning ? '700' : '';
+}
+
 function showGame(match, increases) {
+  const sportKey = focusedGameId.split(':')[0] + ':';
+  updateScoreStatus(gameDialogStatus, [...feeds].filter(([key]) => key.startsWith(sportKey)));
   if (!match) {
     gameDialogBody.replaceChildren(element('li', 'This game is no longer on the current scoreboard.'));
     return;
@@ -121,7 +145,9 @@ function openGame(id, match, increases) {
     Object.assign(gameDialogBody.style, {
       listStyle: 'none', padding: '0', width: '100%', maxWidth: '1200px', margin: '24px auto',
     });
-    gameDialog.append(close, title, gameDialogBody);
+    gameDialogStatus = element('p', '', 'scoreboard-meta');
+    gameDialogStatus.setAttribute('role', 'status');
+    gameDialog.append(close, title, gameDialogStatus, gameDialogBody);
     gameDialog.addEventListener('close', () => {
       const trigger = [...board.querySelectorAll('[data-game-id]')]
         .find(button => button.dataset.gameId === focusedGameId);
@@ -288,11 +314,7 @@ function render() {
       .find(button => button.dataset.gameId === selectedCardId)?.focus({ preventScroll: true });
   }
   if (gameDialog?.open) showGame(games.get(focusedGameId), increases);
-  const validTimes = timestamps.filter(Number.isFinite);
-  const updated = validTimes.length ? 'Scores checked at ' + displayTime.format(Math.min(...validTimes)) + ' CT.' : '';
-  const unavailable = missing.size ? 'Updates unavailable for ' + [...missing].join(', ') + '. Any displayed scores for those leagues may be delayed.' : '';
-  const message = [updated, unavailable].filter(Boolean).join(' ') || 'Loading scores…';
-  if (status.textContent !== message) status.textContent = message;
+  updateScoreStatus(status, feeds, now.valueOf());
 }
 
 async function refresh() {
@@ -417,3 +439,5 @@ if (broadcast) {
   }, 12000);
 }
 document.addEventListener('visibilitychange', refresh);
+window.addEventListener('offline', render);
+window.addEventListener('online', refresh);
