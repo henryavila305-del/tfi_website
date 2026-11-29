@@ -27,18 +27,17 @@ const tablet = pageUrl.searchParams.get('view') === 'tablet';
 const requestedSport = pageUrl.searchParams.get('sport')?.toUpperCase();
 const selectedSport = leagues.includes(requestedSport) ? requestedSport : '';
 const selectedLeagues = selectedSport ? [selectedSport] : leagues;
-const followingKey = 'tfi-scoreboard-following-' + (tablet ? 'tablet' : 'public');
+const fromTablet = broadcast && pageUrl.searchParams.get('return') === 'tablet';
+const followingKey = 'tfi-scoreboard-following-' + (tablet || fromTablet ? 'tablet' : 'public');
 const following = new Map();
-if (!broadcast) {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(followingKey) || '[]');
-    for (const [id, date] of saved) {
-      const [sport] = id.split(':');
-      if (leagues.includes(sport) && /^\d{4}-\d{2}-\d{2}$/.test(date)) following.set(id, date);
-    }
-  } catch {
-    // The current page can still follow games if session storage is unavailable.
+try {
+  const saved = JSON.parse(sessionStorage.getItem(followingKey) || '[]');
+  for (const [id, date] of saved) {
+    const [sport] = id.split(':');
+    if (leagues.includes(sport) && /^\d{4}-\d{2}-\d{2}$/.test(date)) following.set(id, date);
   }
+} catch {
+  // The scoreboard remains available without session storage.
 }
 function saveFollowing() {
   try {
@@ -342,12 +341,15 @@ function render() {
   const noGamesToday = selectedSport && !allGames.length && !missing.size && timestamps.length;
   let visibleGroups = groups.filter(group => group.matches.length || group.state === 'in');
   if (broadcast) {
-    const mode = groups[0].matches.length ? 'live' : 'schedule';
+    const followMatches = [...following.keys()].map(id => games.get(id)).filter(Boolean);
+    const slateMode = groups[0].matches.length ? 'live' : 'schedule';
+    const mode = followMatches.length ? 'following:' + slateMode : slateMode;
     if (mode !== broadcastState) {
       broadcastState = mode;
       broadcastPage = 0;
     }
-    const activeGroups = mode === 'live' ? [groups[0]] : groups.filter(group => group.matches.length);
+    const activeGroups = slateMode === 'live' ? [groups[0]] : groups.filter(group => group.matches.length);
+    if (followMatches.length) activeGroups.unshift({ state: 'following', label: 'Following', matches: followMatches });
     const pages = activeGroups.flatMap(group =>
       Array.from({ length: Math.ceil(group.matches.length / gamesPerPage) }, (_, page) => ({
         ...group,
@@ -358,7 +360,7 @@ function render() {
     visibleGroups = [pages[broadcastPage] ?? groups[0]];
   }
   const fragment = document.createDocumentFragment();
-  if (following.size) {
+  if (!broadcast && following.size) {
     const section = element('section', '', 'scoreboard-group');
     section.append(element('h2', 'Following'));
     const list = element('ul', '', 'scoreboard-grid');
@@ -389,7 +391,7 @@ function render() {
     section.append(element('h2', label + pageLabel));
     if (matches.length) {
       const list = element('ul', '', 'scoreboard-grid');
-      for (const { sport, game } of matches) list.append(gameCard(sport, game, state, increases));
+      for (const match of matches) list.append(gameCard(match.sport, match.game, match.state, increases));
       section.append(list);
     } else {
       section.append(element('p', missing.size ? 'No live games in the available scores.' : noGamesToday ? 'No games scheduled today.' : 'No games live right now.'));
