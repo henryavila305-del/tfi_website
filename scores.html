@@ -24,6 +24,7 @@
   <script type="module">
     const tabletLink = document.querySelector(".score-tablet-link");
     const tabletUrl = new URL(location.href);
+    tabletUrl.hash = "";
     tabletUrl.searchParams.set("view", "tablet");
     tabletUrl.searchParams.delete("return");
     tabletLink.href = tabletUrl.href;
@@ -31,7 +32,13 @@
     const currentUrl = new URL(location.href);
     const view = currentUrl.searchParams.get("view");
     const fromTablet = currentUrl.searchParams.get("return") === "tablet";
-    if (view === "tablet" || (view === "broadcast" && fromTablet)) {
+    const sharedParams = new URLSearchParams(currentUrl.hash.slice(1));
+    const sharedName = (sharedParams.get("venue") || "").trim().slice(0, 48);
+    const sharedLogo = sharedParams.get("logo") || "";
+    const sharedBranding = (sharedName || sharedLogo) && sharedLogo.length <= 24000 &&
+      (!sharedLogo || /^data:image\/(?:webp|png);base64,[A-Za-z0-9+/]+=*$/.test(sharedLogo))
+      ? { name: sharedName, logo: sharedLogo } : null;
+    if (view === "tablet" || (view === "broadcast" && (fromTablet || sharedBranding))) {
       const key = "tfi-scoreboard-branding";
       const heading = document.querySelector("#score-venue-heading");
       const logo = document.querySelector("#score-venue-logo");
@@ -51,9 +58,13 @@
         if (branding.logo) logo.src = branding.logo;
         else logo.removeAttribute("src");
       }
+      if (view === "broadcast" && sharedBranding) branding = sharedBranding;
       showBranding();
 
       if (view === "tablet") {
+        let pendingBranding = sharedBranding;
+        let draftLogo = "";
+        const shareLink = document.querySelector("#score-venue-share-link");
         const setup = document.querySelector(".score-venue-setup");
         const dialog = document.querySelector("#score-venue-dialog");
         const input = dialog.querySelector("#score-venue-name");
@@ -90,6 +101,7 @@
         const pinSubmit = pinDialog.querySelector("[type=submit]");
         let pinAttempt = 0;
         setup.hidden = false;
+        if (pendingBranding) setup.textContent = "Apply shared venue branding";
         setup.addEventListener("click", () => {
           pinAttempt++;
           pinInput.value = "";
@@ -135,21 +147,62 @@
         });
         function openVenueSetup() {
           editSession++;
-          input.value = branding.name;
+          input.value = pendingBranding?.name ?? branding.name;
+          draftLogo = pendingBranding?.logo ?? branding.logo;
+          shareLink.hidden = true;
+          shareLink.value = "";
           fileInput.value = "";
           removeLogo.checked = false;
-          removeLogo.disabled = !branding.logo;
+          removeLogo.disabled = !draftLogo;
           save.disabled = false;
           error.textContent = "";
           dialog.showModal();
         }
+        async function makeShareLink(mode) {
+          const session = editSession;
+          error.textContent = "";
+          shareLink.hidden = true;
+          try {
+            if (!branding.name && !branding.logo) throw new Error("Save your venue branding first.");
+            let imageData = branding.logo;
+            if (imageData && imageData.length > 12000) {
+              const image = new Image();
+              image.src = imageData;
+              await image.decode();
+              const canvas = document.createElement("canvas");
+              const context = canvas.getContext("2d");
+              for (const size of [224, 160, 112, 80]) {
+                const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
+                canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+                context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                imageData = canvas.toDataURL("image/webp", 0.82);
+                if (imageData.length <= 12000) break;
+              }
+            }
+            if (imageData.length > 12000) throw new Error("This logo is too large to share by link. Try a simpler image.");
+            if (!dialog.open || session !== editSession) return;
+            const url = new URL(location.pathname, location.origin);
+            url.searchParams.set("view", mode);
+            url.hash = new URLSearchParams({ venue: branding.name, logo: imageData }).toString();
+            shareLink.value = url.href;
+            shareLink.hidden = false;
+            shareLink.focus();
+            shareLink.select();
+          } catch (problem) {
+            if (dialog.open && session === editSession) error.textContent = problem.message;
+          }
+        }
+        dialog.querySelectorAll("[data-share-view]").forEach(button => {
+          button.addEventListener("click", () => makeShareLink(button.dataset.shareView));
+        });
         dialog.querySelector(".score-venue-cancel").addEventListener("click", () => dialog.close());
         dialog.querySelector("form").addEventListener("submit", async event => {
           event.preventDefault();
           const session = editSession;
           const nextBranding = {
             name: input.value.trim().slice(0, 48),
-            logo: removeLogo.checked ? "" : branding.logo,
+            logo: removeLogo.checked ? "" : draftLogo,
           };
           const file = fileInput.files[0];
           save.disabled = true;
@@ -163,6 +216,13 @@
               throw new Error("This device couldn’t save the venue branding.");
             }
             branding = nextBranding;
+            if (pendingBranding) {
+              pendingBranding = null;
+              const cleanUrl = new URL(location.href);
+              cleanUrl.hash = "";
+              history.replaceState(null, "", cleanUrl);
+              setup.textContent = "Venue setup";
+            }
             showBranding();
             dialog.close();
           } catch (problem) {
@@ -762,6 +822,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <label for="score-venue-file">Venue logo</label>
         <input id="score-venue-file" type="file" accept="image/png,image/jpeg,image/webp">
         <label><input id="score-venue-remove-logo" type="checkbox"> Remove saved logo</label>
+        <div>
+          <button class="button small outline" type="button" data-share-view="tablet">Tablet setup link</button>
+          <button class="button small outline" type="button" data-share-view="broadcast">Branded TV link</button>
+        </div>
+        <input id="score-venue-share-link" aria-label="Copy venue link" readonly hidden>
         <div role="status"></div>
         <div>
           <button class="button small outline score-venue-cancel" type="button">Cancel</button>
