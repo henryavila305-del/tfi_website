@@ -237,9 +237,13 @@
       currentUrl.searchParams.set("view", "broadcast");
       currentUrl.searchParams.set("return", "tablet");
       document.querySelector(".scoreboard-controls a[href*='view=broadcast']").href = currentUrl.href;
-    } else if (view === "broadcast" && currentUrl.searchParams.get("return") === "tablet") {
-      const backLink = document.querySelector(".score-back-to-tablet");
-      backLink.href = tabletUrl.href;
+    } else if (view === "broadcast" && currentUrl.searchParams.get("controls") !== "0") {
+      const backLink = document.querySelector(".score-back-from-broadcast");
+      const backUrl = new URL(tabletUrl);
+      backUrl.searchParams.delete("controls");
+      if (!fromTablet) backUrl.searchParams.delete("view");
+      backLink.href = backUrl.href;
+      backLink.textContent = fromTablet ? "Back to Tablet view" : "Back to Live Scores";
       backLink.hidden = false;
     }
   </script>
@@ -687,8 +691,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .score-broadcast .score-just-updated { animation: none; }
     }
 
-    .score-back-to-tablet[hidden] { display: none; }
-    .score-back-to-tablet:not([hidden]) { align-self: flex-start; margin-top: 10px; min-height: 44px; }
+    .score-back-from-broadcast[hidden] { display: none; }
+    .score-back-from-broadcast:not([hidden]) { align-self: flex-start; margin-top: 10px; min-height: 44px; }
     .score-tablet .site-header,
     .score-tablet .score-tablet-link { display: none; }
     .score-tablet .scoreboard { width: min(96%, 1440px); max-width: none; padding-block: 12px 28px; }
@@ -781,7 +785,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <a class="button small outline" href="./scores.html?view=broadcast">Broadcast view</a>
       <a class="button small outline score-tablet-link" href="./scores.html?view=tablet">Tablet view</a>
     </div>
-    <a class="button small outline score-back-to-tablet" href="./scores.html?view=tablet" hidden>Back to Tablet view</a>
+    <a class="button small outline score-back-from-broadcast" href="./scores.html?view=tablet" hidden>Back to Tablet view</a>
     <p id="scoreboard-status" class="scoreboard-meta" role="status">Loading scores…</p>
     <div id="scoreboard-games"></div>
     <footer class="score-footer scoreboard-meta">
