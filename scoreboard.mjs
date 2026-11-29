@@ -275,6 +275,9 @@ function footballBoxScoreUrl(sport, gameId) {
 
 function showGame(match, increases) {
   const boxScoreUrl = match && match.state !== 'pre' ? footballBoxScoreUrl(match.sport, match.game.id) : '';
+  const statsToggle = gameDialog.querySelector('button[aria-controls="football-player-stats"]');
+  statsToggle.hidden = !boxScoreUrl;
+  statsToggle.style.display = boxScoreUrl ? '' : 'none';
   playerStats.hidden = !boxScoreUrl;
   if (!boxScoreUrl) {
     playerStats.open = false;
@@ -346,12 +349,21 @@ function openGame(id, match, increases) {
     playerStats.style.maxWidth = '1200px';
     playerStats.style.margin = '16px auto';
     const summary = element('summary', 'Player stats');
-    summary.style.cursor = 'pointer';
-    summary.style.padding = '12px';
+    const statsToggle = element('button', 'View player stats', 'button');
+    statsToggle.type = 'button';
+    statsToggle.setAttribute('aria-expanded', 'false');
+    statsToggle.setAttribute('aria-controls', 'football-player-stats');
+    statsToggle.style.minHeight = '48px';
+    statsToggle.addEventListener('click', () => { playerStats.open = !playerStats.open; });
+    summary.hidden = true;
+    playerStats.id = 'football-player-stats';
+    actions.insertBefore(statsToggle, gameBoxScore);
     const statsBody = element('div');
     playerStats.append(summary, statsBody);
     playerStats.addEventListener('toggle', () => {
       stopStats();
+      statsToggle.textContent = playerStats.open ? 'Hide player stats' : 'View player stats';
+      statsToggle.setAttribute('aria-expanded', String(playerStats.open));
       if (!playerStats.open || !gameDialog.open) return;
       statsBody.textContent = 'Loading player stats…';
       refreshStats();
