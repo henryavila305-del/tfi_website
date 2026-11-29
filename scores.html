@@ -695,15 +695,32 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .score-back-from-broadcast[hidden] { display: none; }
     .score-back-from-broadcast:not([hidden]) { align-self: flex-start; margin-top: 10px; min-height: 44px; }
     .score-tablet .site-header,
-    .score-tablet .score-tablet-link { display: none; }
-    .score-tablet .scoreboard { width: min(96%, 1440px); max-width: none; padding-block: 12px 28px; }
+    .score-tablet .scoreboard-controls a.score-tablet-link { display: none; }
+    .score-tablet .score-page { background: #0b0f0c; }
+    .score-tablet .score-page::before {
+      inset: 0;
+      background: linear-gradient(165deg, #151e14 0%, #0b0f0c 48%);
+      filter: none;
+    }
+    .score-tablet .score-page::after { content: none; }
+    .score-tablet .score-page .scoreboard {
+      box-sizing: border-box;
+      width: min(100%, 1440px);
+      max-width: 100%;
+      min-width: 0;
+      margin-inline: auto;
+      padding: 12px clamp(12px, 3vw, 32px) 28px;
+    }
     .score-tablet .score-hero { padding: clamp(14px, 2.5vw, 28px); gap: 12px; }
     .score-tablet .score-title { font-size: clamp(24px, 5vw, 64px); }
     .score-tablet .score-hero img { width: clamp(48px, 8vw, 90px); }
     .score-tablet .scoreboard-controls { margin-block: 14px; }
-    .score-tablet .scoreboard-controls nav { width: 100%; }
+    .score-tablet .scoreboard-controls nav { width: 100%; min-width: 0; }
     .score-tablet .scoreboard-controls a.button {
-      flex: 1 0 auto;
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 100%;
+      text-align: center;
       min-height: 48px;
       display: inline-flex;
       align-items: center;
