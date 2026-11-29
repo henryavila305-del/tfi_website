@@ -362,7 +362,25 @@ function render() {
   const fragment = document.createDocumentFragment();
   if (!broadcast && following.size) {
     const section = element('section', '', 'scoreboard-group');
-    section.append(element('h2', 'Following'));
+    const heading = element('h2', 'Following');
+    heading.style.flex = '1';
+    heading.style.margin = '0';
+    const clear = element('button', 'Clear favorites', 'button small outline');
+    clear.type = 'button';
+    clear.style.minHeight = '44px';
+    clear.addEventListener('click', () => {
+      following.clear();
+      saveFollowing();
+      render();
+      controls.querySelector('nav [aria-current="page"]')?.focus({ preventScroll: true });
+      refresh();
+    });
+    const header = element('div');
+    Object.assign(header.style, {
+      display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px', marginBottom: '12px',
+    });
+    header.append(heading, clear);
+    section.append(header);
     const list = element('ul', '', 'scoreboard-grid');
     for (const id of following.keys()) {
       const match = games.get(id);
