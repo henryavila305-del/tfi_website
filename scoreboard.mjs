@@ -27,6 +27,27 @@ const tablet = pageUrl.searchParams.get('view') === 'tablet';
 const requestedSport = pageUrl.searchParams.get('sport')?.toUpperCase();
 const selectedSport = leagues.includes(requestedSport) ? requestedSport : '';
 const selectedLeagues = selectedSport ? [selectedSport] : leagues;
+const followingKey = 'tfi-scoreboard-following-' + (tablet ? 'tablet' : 'public');
+const following = new Map();
+if (!broadcast) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(followingKey) || '[]');
+    for (const [id, date] of saved) {
+      const [sport] = id.split(':');
+      if (leagues.includes(sport) && /^\d{4}-\d{2}-\d{2}$/.test(date)) following.set(id, date);
+    }
+  } catch {
+    // The current page can still follow games if session storage is unavailable.
+  }
+}
+function saveFollowing() {
+  try {
+    sessionStorage.setItem(followingKey, JSON.stringify([...following]));
+  } catch {
+    // Keep the in-memory selection for this page.
+  }
+}
+
 const gamesPerPage = 6;
 const staleAfterMs = 45000;
 let broadcastPage = 0;
@@ -175,14 +196,16 @@ function resetForNextGuest() {
   destination.hash = '';
   reset.href = destination.href;
   reset.style.minHeight = '48px';
-  if (!selectedSport) {
-    reset.addEventListener('click', event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      if (gameDialog?.open) gameDialog.close();
-      window.scrollTo(0, 0);
-    });
-  }
+  reset.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    following.clear();
+    saveFollowing();
+    if (selectedSport) return;
+    event.preventDefault();
+    if (gameDialog?.open) gameDialog.close();
+    window.scrollTo(0, 0);
+    render();
+  });
   return reset;
 }
 
@@ -242,7 +265,22 @@ function gameCard(sport, game, state, increases, clickable = !broadcast) {
     Object.assign(hint.style, {
       padding: '6px 14px', textAlign: 'right', color: '#baff19', fontSize: '12px',
     });
-    card.append(hint, button);
+    const follow = element('button', following.has(id) ? 'Unfollow' : 'Follow', 'button small outline');
+    follow.type = 'button';
+    follow.dataset.followId = id;
+    follow.setAttribute('aria-label', follow.textContent + ': ' + names.join(' vs. '));
+    Object.assign(follow.style, {
+      position: 'relative', zIndex: '1', minHeight: '44px', margin: '6px 0 8px 12px',
+    });
+    follow.addEventListener('click', () => {
+      if (following.has(id)) following.delete(id);
+      else following.set(id, centralDate(new Date(game.date)));
+      saveFollowing();
+      render();
+      refresh();
+    });
+    hint.style.float = 'right';
+    card.append(hint, button, follow);
   }
   return card;
 }
@@ -265,11 +303,12 @@ function render() {
       const type = (game.status ?? game.competitions[0].status)?.type;
       const state = type?.state === 'in' ? 'in' : type?.completed ? 'post'
         : type?.name === 'STATUS_SCHEDULED' || (type?.state === 'pre' && !type.name) ? 'pre' : 'other';
-      if (centralDate(date) !== today && state !== 'in') continue;
       const id = sport + ':' + game.id;
+      const onSlate = centralDate(date) === today || state === 'in';
+      if ((!onSlate || !selectedLeagues.includes(sport)) && !following.has(id)) continue;
       const previous = games.get(id);
       if (!previous || Date.parse(feed.updatedAt) >= previous.updatedAt) {
-        games.set(id, { sport, game, state, updatedAt: Date.parse(feed.updatedAt) });
+        games.set(id, { sport, game, state, onSlate, updatedAt: Date.parse(feed.updatedAt) });
       }
     }
   }
@@ -294,7 +333,7 @@ function render() {
     }
     previousScores = currentScores;
   }
-  const allGames = [...games.values()];
+  const allGames = [...games.values()].filter(({ sport, onSlate }) => onSlate && selectedLeagues.includes(sport));
   const groups = sections.map(([state, label]) => ({
     state, label,
     matches: allGames.filter(game => game.state === state)
@@ -319,6 +358,31 @@ function render() {
     visibleGroups = [pages[broadcastPage] ?? groups[0]];
   }
   const fragment = document.createDocumentFragment();
+  if (following.size) {
+    const section = element('section', '', 'scoreboard-group');
+    section.append(element('h2', 'Following'));
+    const list = element('ul', '', 'scoreboard-grid');
+    for (const id of following.keys()) {
+      const match = games.get(id);
+      if (match) {
+        list.append(gameCard(match.sport, match.game, match.state, increases));
+      } else {
+        const item = element('li', 'Waiting for followed game scores. ', 'scoreboard-game');
+        const remove = element('button', 'Unfollow', 'button small outline');
+        remove.type = 'button';
+        remove.dataset.followId = id;
+        remove.addEventListener('click', () => {
+          following.delete(id);
+          saveFollowing();
+          render();
+        });
+        item.append(remove);
+        list.append(item);
+      }
+    }
+    section.append(list);
+    fragment.append(section);
+  }
   for (const { state, label, matches } of visibleGroups) {
     const section = element('section', '', 'scoreboard-group');
     const pageLabel = broadcast && broadcastPageCount > 1 ? ' · ' + (broadcastPage + 1) + ' / ' + broadcastPageCount : '';
@@ -333,10 +397,16 @@ function render() {
     fragment.append(section);
   }
   const selectedCardId = document.activeElement?.dataset.gameId;
+  const selectedFollowId = document.activeElement?.dataset.followId;
   board.replaceChildren(fragment);
   if (selectedCardId) {
     [...board.querySelectorAll('[data-game-id]')]
       .find(button => button.dataset.gameId === selectedCardId)?.focus({ preventScroll: true });
+  }
+  if (selectedFollowId) {
+    const replacement = [...board.querySelectorAll('[data-follow-id]')]
+      .find(button => button.dataset.followId === selectedFollowId);
+    (replacement ?? controls.querySelector('nav a'))?.focus({ preventScroll: true });
   }
   if (gameDialog?.open) showGame(games.get(focusedGameId), increases);
   updateScoreStatus(status, feeds, now.valueOf());
@@ -353,7 +423,9 @@ async function refresh() {
     const hour = Number(hourFormat.format(now));
     if (hour < 6) dateKeys.unshift(new Date(midnight - 86400000).toISOString().slice(0, 10));
     if (hour >= 23) dateKeys.push(new Date(midnight + 86400000).toISOString().slice(0, 10));
-    const keys = selectedLeagues.flatMap(sport => dateKeys.map(date => [sport, date]));
+    const requested = new Set(selectedLeagues.flatMap(sport => dateKeys.map(date => sport + ':' + date)));
+    for (const [id, date] of following) requested.add(id.split(':')[0] + ':' + date);
+    const keys = [...requested].map(key => key.split(':'));
     await Promise.all(keys.map(async ([sport, date]) => {
       const key = sport + ':' + date;
       try {
