@@ -679,7 +679,7 @@ function startTicker(selector, endpoint, upcomingOnly = false) {
       const { headlines } = await response.json();
       if (!Array.isArray(headlines)) throw new Error('Invalid ticker data');
       lastSuccess = Date.now();
-      items = headlines;
+      items = headlines.filter(({ league }) => String(league).trim().toUpperCase() !== 'SOCCER');
       if (upcomingOnly) renderUpcoming();
       else renderItems(items);
     } catch {
