@@ -66,6 +66,7 @@ let focusedGameId = '';
 let gameDialog;
 let gameDialogBody;
 let gameDialogStatus;
+let gameBoxScore;
 if (broadcast) document.body.classList.add('score-broadcast');
 
 if (selectedSport) {
@@ -207,7 +208,17 @@ function updateScoreStatus(node, feedsToCheck, now = Date.now()) {
   node.style.fontWeight = warning ? '700' : '';
 }
 
+function footballBoxScoreUrl(sport, gameId) {
+  const route = sport === 'NFL' ? 'nfl' : sport === 'NCAAF' ? 'college-football' : '';
+  return route && /^\d+$/.test(String(gameId)) ? 'https://www.espn.com/' + route + '/boxscore/_/gameId/' + gameId : '';
+}
+
 function showGame(match, increases) {
+  const boxScoreUrl = match && match.state !== 'pre' ? footballBoxScoreUrl(match.sport, match.game.id) : '';
+  gameBoxScore.hidden = !boxScoreUrl;
+  gameBoxScore.style.display = boxScoreUrl ? '' : 'none';
+  if (boxScoreUrl) gameBoxScore.href = boxScoreUrl;
+  else gameBoxScore.removeAttribute('href');
   const sportKey = focusedGameId.split(':')[0] + ':';
   updateScoreStatus(gameDialogStatus, [...feeds].filter(([key]) => key.startsWith(sportKey)));
   if (!match) {
@@ -260,7 +271,11 @@ function openGame(id, match, increases) {
     gameDialogStatus.setAttribute('role', 'status');
     const actions = element('div');
     Object.assign(actions.style, { display: 'flex', flexWrap: 'wrap', gap: '8px' });
-    actions.append(close);
+    gameBoxScore = element('a', 'Box score on ESPN ↗', 'button small outline');
+    gameBoxScore.target = '_blank';
+    gameBoxScore.rel = 'noopener noreferrer';
+    gameBoxScore.style.minHeight = '48px';
+    actions.append(close, gameBoxScore);
     if (tablet) actions.append(resetForNextGuest());
     gameDialog.append(actions, title, gameDialogStatus, gameDialogBody);
     gameDialog.addEventListener('close', () => {
