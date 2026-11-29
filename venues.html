@@ -9,51 +9,91 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <style>
-    .venue-page { padding-block: 24px 56px; }
-    .venue-nav, .venue-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
-    .venue-nav { justify-content: space-between; margin-bottom: 24px; }
-    .venue-hero {
-      padding: clamp(24px, 6vw, 80px); border: 1px solid #465b36; border-radius: 12px;
-      background: linear-gradient(120deg, #101710 42%, #202e19 100%);
+    .venue-page { max-width: 1260px; width: calc(100% - 40px); margin: auto; padding: 20px 0 56px; color: #f1f4ef; }
+    .venue-nav, .venue-actions, .venue-label { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .venue-nav { justify-content: space-between; margin-bottom: 20px; font: 700 14px Arial,sans-serif; }
+    .venue-brand { display: inline-flex; align-items: center; gap: 10px; }
+    .venue-brand img { border-radius: 8px; }
+    .venue-hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: center; gap: clamp(24px, 5vw, 70px); padding: clamp(20px, 5vw, 64px); border: 1px solid #334135; border-radius: 20px; background: #111815; }
+    .venue-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(90deg, #101511 12%, #102019dc 65%, #121325d9), url('./tfi-banner.webp') center / cover; }
+    .venue-label { font: 800 12px Arial,sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #c0ff59; }
+    .venue-hero h1 { margin: 12px 0 16px; font: 900 clamp(36px, 6vw, 74px)/.98 TFIHeavy, Arial, sans-serif; }
+    .venue-copy { max-width: 44ch; color: #ccd6cb; line-height: 1.55; margin: 0 0 22px; }
+    .venue-page .venue-actions .button { min-height: 44px; padding: 10px 16px; margin: 0; text-align: center; }
+    .venue-preview { margin: 0; min-width: 0; }
+    .venue-device { padding: clamp(8px, 1.3vw, 15px); border: 1px solid #60736a; border-radius: 20px; background: #080b0b; box-shadow: 0 18px 48px #0009, 0 0 26px #53cbb11c; }
+    .venue-screen { border-radius: 12px; padding: clamp(12px, 2vw, 22px); background: linear-gradient(135deg, #12272a, #131224 72%); font: 700 14px Arial,sans-serif; }
+    .venue-screen-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 12px; text-transform: uppercase; }
+    .venue-screen-top span { color: #a9eeff; font-size: 10px; letter-spacing: .1em; }
+    .venue-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .venue-game { padding: 10px; background: #080e18; border: 1px solid #344654; border-radius: 8px; }
+    .venue-game small { color: #a9eeff; display: block; margin-bottom: 8px; font-size: 10px; }
+    .venue-game div { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+    .venue-game div + div { margin-top: 4px; }
+    .venue-game b { color: #f4ffdc; font-variant-numeric: tabular-nums; }
+    .venue-preview figcaption { margin-top: 9px; font: 13px Arial,sans-serif; color: #c1ccc4; text-align: right; }
+    .venue-preview a, .venue-nav > a:last-child { text-decoration: underline; text-underline-offset: 4px; }
+    .venue-section { margin-top: 28px; }
+    .venue-page h2 { margin: 0 0 12px; font: 800 clamp(23px, 3vw, 33px)/1.15 Arial,sans-serif; letter-spacing: -.035em; }
+    .venue-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 12px; }
+    .venue-grid article { border: 1px solid #344137; border-top: 2px solid var(--format-accent); border-radius: 10px; padding: 18px; background: #111713; }
+    .venue-grid article:nth-child(1) { --format-accent: #bbff52; }
+    .venue-grid article:nth-child(2) { --format-accent: #75edff; }
+    .venue-grid article:nth-child(3) { --format-accent: #ba9aff; }
+    .venue-grid h3 { margin: 0 0 7px; font: 800 19px Arial,sans-serif; }
+    .venue-grid p { margin: 0; color: #c6d1c8; line-height: 1.5; }
+    .venue-contact { border-top: 1px solid #344137; padding-top: 18px; }
+    .venue-contact p { margin: 0; color: #c6d1c8; }
+    @media (max-width: 740px) {
+      .venue-page { width: calc(100% - 24px); }
+      .venue-hero { grid-template-columns: minmax(0, 1fr); }
     }
-    .venue-hero h1 { max-width: 18ch; margin: 8px 0 16px; font: 900 clamp(32px, 6vw, 72px)/1.04 TFIHeavy, Arial, sans-serif; }
-    .venue-hero p:not(.eyebrow) { max-width: 52ch; margin-bottom: 24px; }
-    .venue-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
-    .venue-grid article { border: 1px solid #35462f; border-radius: 8px; padding: 20px; background: #131a13; }
-    .venue-grid h3 { margin-top: 0; }
-    .venue-grid p { margin-bottom: 0; }
-    .venue-page section + section { margin-top: 32px; }
-    .venue-actions .button { min-height: 44px; }
+    @media (max-width: 350px) { .venue-games { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <main id="main" class="wrap venue-page" tabindex="-1">
+  <main id="main" class="venue-page" tabindex="-1">
     <nav class="venue-nav" aria-label="Scoreboard navigation">
-      <a href="./">The Favorite Index</a>
+      <a class="venue-brand" href="./"><img src="./tfi-logo.webp" alt="" width="36" height="36">TFI Scoreboard</a>
       <a href="./scores.html">Live Scores</a>
     </nav>
     <section class="venue-hero" aria-labelledby="venue-title">
-      <p class="eyebrow">TFI SCOREBOARD</p>
-      <h1 id="venue-title">Live sports scores for bars and restaurants</h1>
-      <p>Give guests a branded scoreboard they can pick up at the bar, tap on a counter, or see across the room. They can follow several games at once while your TVs stay on the main game.</p>
-      <div class="venue-actions">
-        <a class="button" href="https://x.com/TFIScoreboard">Request a demo on X</a>
-        <a class="button outline" href="./scores.html?view=tablet">Try the tablet scoreboard</a>
+      <div>
+        <p class="venue-label">For bars &amp; restaurants</p>
+        <h1 id="venue-title">Live scores for the whole room</h1>
+        <p class="venue-copy">Give guests a scoreboard with your venue’s name and logo. They can follow games across leagues on an iPad or check scores on a dedicated TV.</p>
+        <div class="venue-actions">
+          <a class="button" href="https://x.com/TFIScoreboard">Request a demo on X</a>
+          <a class="button outline" href="./scores.html?view=tablet">Try Tablet view</a>
+        </div>
       </div>
+      <figure class="venue-preview">
+        <div class="venue-device">
+          <div class="venue-screen">
+            <div class="venue-screen-top"><strong>Live scores</strong><span>Sample scoreboard</span></div>
+            <div class="venue-games">
+              <div class="venue-game"><small>NBA · 4th</small><div>Boston <b>102</b></div><div>New York <b>98</b></div></div>
+              <div class="venue-game"><small>NHL · 3rd</small><div>Minnesota <b>3</b></div><div>Dallas <b>2</b></div></div>
+              <div class="venue-game"><small>NFL · Q3</small><div>Chicago <b>17</b></div><div>Detroit <b>21</b></div></div>
+              <div class="venue-game"><small>SOCCER · 72′</small><div>Arsenal <b>2</b></div><div>Chelsea <b>1</b></div></div>
+            </div>
+          </div>
+        </div>
+        <figcaption><a href="./scores.html?view=broadcast&amp;controls=0">Open live TV view ↗</a></figcaption>
+      </figure>
     </section>
-    <section aria-labelledby="format-title">
-      <h2 id="format-title">Choose how guests see it</h2>
+    <section class="venue-section" aria-labelledby="format-title">
+      <h2 id="format-title">Choose your setup</h2>
       <div class="venue-grid">
-        <article><h3>Handheld iPad</h3><p>Keep it behind the bar and hand it to a guest who wants to follow a game. Guests can search teams, follow matchups across leagues, and tap a game to go full-screen.</p></article>
-        <article><h3>Mounted tablet</h3><p>Put a dedicated touchscreen at the bar so guests can check scores themselves. Add your venue name and logo, and keep setup behind a staff PIN.</p></article>
-        <article><h3>Dedicated TV</h3><p>Use Broadcast view to show the full slate, or pick the games you want and open a TV link for that lineup.</p></article>
+        <article><h3>Handheld iPad</h3><p>Hand it to a guest. They can search for teams, follow several games, or open one matchup full-screen.</p></article>
+        <article><h3>Mounted tablet</h3><p>Let guests check scores at the bar. Add your venue’s name and logo and protect setup with a staff PIN.</p></article>
+        <article><h3>Dedicated TV</h3><p>Show the whole slate or use a TV link to display only the games you choose.</p></article>
       </div>
     </section>
-    <section aria-labelledby="demo-title">
-      <h2 id="demo-title">See it in action</h2>
-      <p>To talk through a demo for your space, message <a href="https://x.com/TFIScoreboard">@TFIScoreboard</a> with your venue name and city.</p>
-      <a href="./scores.html?view=broadcast&amp;controls=0">Open the TV scoreboard</a>
+    <section class="venue-section venue-contact" aria-labelledby="demo-title">
+      <h2 id="demo-title">See it in your venue</h2>
+      <p>Message <a href="https://x.com/TFIScoreboard">@TFIScoreboard</a> with your venue name and city to request a demo.</p>
     </section>
   </main>
 </body>
