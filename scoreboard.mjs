@@ -34,10 +34,13 @@ const fromTablet = broadcast && pageUrl.searchParams.get('return') === 'tablet';
 const followingKey = 'tfi-scoreboard-following-' + (tablet || fromTablet ? 'tablet' : 'public');
 const following = new Map();
 try {
-  const saved = JSON.parse(sessionStorage.getItem(followingKey) || '[]');
-  for (const [id, date] of saved) {
-    const [sport] = id.split(':');
-    if (leagues.includes(sport) && /^\d{4}-\d{2}-\d{2}$/.test(date)) following.set(id, date);
+  const shared = followingOnly ? new URLSearchParams(pageUrl.hash.slice(1)).get('games') : null;
+  const saved = JSON.parse(shared ?? sessionStorage.getItem(followingKey) ?? '[]');
+  for (const entry of Array.isArray(saved) ? saved.slice(0, 100) : []) {
+    if (!Array.isArray(entry)) continue;
+    const [id, date] = entry;
+    if (typeof id !== 'string' || !/^[A-Z]+:[\w-]+$/.test(id)) continue;
+    if (leagues.includes(id.split(':')[0]) && /^\d{4}-\d{2}-\d{2}$/.test(date)) following.set(id, date);
   }
 } catch {
   // The scoreboard remains available without session storage.
@@ -132,6 +135,35 @@ if (!broadcast) {
   const broadcastUrl = new URL(pageUrl);
   broadcastUrl.searchParams.set('view', 'broadcast');
   broadcastLink.href = broadcastUrl.href;
+}
+
+async function makeFollowingTvLink(entries, venueName, venueImage) {
+  const url = new URL(pageUrl.pathname, pageUrl.origin);
+  url.searchParams.set('view', 'broadcast');
+  url.searchParams.set('following', '1');
+  url.searchParams.set('controls', '0');
+  const payload = new URLSearchParams({ games: JSON.stringify(entries) });
+  if (venueName) payload.set('venue', venueName);
+  if (venueImage) {
+    let logo = venueImage.getAttribute('src');
+    if (logo.length > 12000) {
+      await venueImage.decode();
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+      for (const size of [224, 160, 112, 80, 48]) {
+        const scale = Math.min(1, size / Math.max(venueImage.naturalWidth, venueImage.naturalHeight));
+        canvas.width = Math.max(1, Math.round(venueImage.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(venueImage.naturalHeight * scale));
+        context.drawImage(venueImage, 0, 0, canvas.width, canvas.height);
+        logo = canvas.toDataURL('image/webp', 0.82);
+        if (logo.length <= 12000) break;
+      }
+    }
+    if (logo.length > 12000) throw new Error('This logo is too large to share by link.');
+    payload.set('logo', logo);
+  }
+  url.hash = payload.toString();
+  return url.href;
 }
 
 function normalizeTeamSearch(value) {
@@ -460,7 +492,26 @@ function render() {
     const tvLink = element('a', 'Following-only TV', 'button small outline');
     tvLink.style.minHeight = '44px';
     tvLink.href = tvUrl.href;
-    header.append(heading, tvLink, clear);
+    const copyTv = element('button', 'Copy TV link', 'button small outline');
+    copyTv.type = 'button';
+    copyTv.style.minHeight = '44px';
+    copyTv.addEventListener('click', async () => {
+      try {
+        if (following.size > 100) throw new Error('Follow up to 100 games to share a TV link.');
+        const venueName = document.querySelector('#score-venue-heading:not([hidden])')?.textContent;
+        const venueImage = document.querySelector('#score-venue-logo:not([hidden])');
+        const link = await makeFollowingTvLink([...following], venueName, venueImage);
+        try {
+          await navigator.clipboard.writeText(link);
+          if (copyTv.isConnected) copyTv.textContent = 'TV link copied';
+        } catch {
+          window.prompt('Copy this TV link', link);
+        }
+      } catch (error) {
+        window.alert(error.message);
+      }
+    });
+    header.append(heading, tvLink, copyTv, clear);
     section.append(header);
     const list = element('ul', '', 'scoreboard-grid');
     for (const id of following.keys()) {
