@@ -311,11 +311,25 @@ function gameCard(sport, game, state, increases, clickable = !broadcast) {
   header.append(element('b', sport === 'SOCCER' ? game.competition || 'Soccer' : sport), element('span', scheduled ? start : detail || start));
   card.append(header);
   const teams = game.competitions[0].competitors;
+  const possessionSide = state === 'in' && (sport === 'NFL' || sport === 'NCAAF') &&
+    gameStatus?.type?.name !== 'STATUS_HALFTIME' ? game.competitions[0].possessionSide : undefined;
+  const hasBall = team => (possessionSide === 'home' || possessionSide === 'away') && team.homeAway === possessionSide;
   for (const team of [...teams].sort((a, b) => Number(a.homeAway === 'home') - Number(b.homeAway === 'home'))) {
     const row = element('div', '', 'scoreboard-team');
     const tag = element('span', team.team?.abbreviation || (team.homeAway === 'home' ? 'HOME' : 'AWAY'), 'score-team-tag');
     tag.setAttribute('aria-hidden', 'true');
-    row.append(tag, element('span', team.team?.displayName || team.team?.name || 'Team TBD', 'score-team-name'));
+    const teamName = element('span', team.team?.displayName || team.team?.name || 'Team TBD', 'score-team-name');
+    if (hasBall(team)) {
+      const badge = element('span', '🏈 BALL');
+      badge.setAttribute('aria-label', 'Has possession');
+      Object.assign(badge.style, {
+        display: 'inline-block', marginInlineStart: '.5em', padding: '.2em .4em',
+        borderRadius: '4px', color: '#dfffad', background: '#263519',
+        fontSize: '.66em', verticalAlign: 'middle', whiteSpace: 'nowrap',
+      });
+      teamName.append(badge);
+    }
+    row.append(tag, teamName);
     if (team.team?.logo) {
       const logo = element('img', '', 'score-team-logo');
       logo.alt = '';
@@ -344,7 +358,8 @@ function gameCard(sport, game, state, increases, clickable = !broadcast) {
     button.type = 'button';
     button.dataset.gameId = id;
     const names = teams.map(team => team.team?.displayName || team.team?.name || 'Team TBD');
-    button.setAttribute('aria-label', 'Open game: ' + names.join(' vs. '));
+    const possessionIndex = teams.findIndex(hasBall);
+    button.setAttribute('aria-label', 'Open game: ' + names.join(' vs. ') + (possessionIndex >= 0 ? '. ' + names[possessionIndex] + ' has possession.' : ''));
     card.style.position = 'relative';
     Object.assign(button.style, {
       position: 'absolute', inset: '0', border: '0', background: 'transparent',
