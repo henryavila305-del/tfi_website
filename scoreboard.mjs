@@ -495,7 +495,18 @@ function gameCard(sport, game, state, increases, clickable = !broadcast) {
   const start = displayTime.format(new Date(game.date)) + ' CT';
   const scheduled = state === 'pre';
   const header = element('div', '', 'score-game-status');
-  header.append(element('b', sport === 'SOCCER' ? game.competition || 'Soccer' : sport + (redZone ? ' · RED ZONE' : '')), element('span', scheduled ? start : detail || start));
+  const clockDetails = element('span');
+  clockDetails.append(element('span', scheduled ? start : detail || start));
+  const situation = footballLive ? game.competitions[0].downAndDistance : '';
+  if (situation) {
+    const down = element('strong', situation);
+    Object.assign(down.style, {
+      display: 'block', marginTop: '2px', fontSize: '.82em',
+      color: '#dfffad', overflowWrap: 'anywhere',
+    });
+    clockDetails.append(down);
+  }
+  header.append(element('b', sport === 'SOCCER' ? game.competition || 'Soccer' : sport + (redZone ? ' · RED ZONE' : '')), clockDetails);
   card.append(header);
   const teams = game.competitions[0].competitors;
   const possessionSide = footballLive ? game.competitions[0].possessionSide : undefined;
@@ -539,27 +550,19 @@ function gameCard(sport, game, state, increases, clickable = !broadcast) {
     card.append(row);
   }
   const lastPlay = footballLive ? game.competitions[0].lastPlay : '';
-  const situation = footballLive ? game.competitions[0].downAndDistance : '';
-  if (situation || lastPlay) {
+  if (lastPlay) {
     const play = element('p');
     Object.assign(play.style, {
       margin: '0', padding: '8px 14px', borderTop: '1px solid #68758555',
       color: '#dce6ee', fontSize: 'clamp(12px, 1.5vh, 18px)', lineHeight: '1.35',
       overflowWrap: 'anywhere',
     });
-    if (situation) {
-      const down = element('strong', situation);
-      Object.assign(down.style, { display: 'block', color: '#dfffad', marginBottom: lastPlay ? '3px' : '0' });
-      play.append(down);
-    }
-    if (lastPlay) {
-      const description = element('span', 'Last play: ' + lastPlay);
-      if (broadcast) Object.assign(description.style, {
-        display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: '2',
-        overflow: 'hidden', maxHeight: '2.7em',
-      });
-      play.append(description);
-    }
+    const description = element('span', 'Last play: ' + lastPlay);
+    if (broadcast) Object.assign(description.style, {
+      display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: '2',
+      overflow: 'hidden', maxHeight: '2.7em',
+    });
+    play.append(description);
     card.append(play);
   }
   if (clickable && game.id != null) {
