@@ -323,7 +323,7 @@ function gameCard(sport, game, state, increases, clickable = !broadcast) {
     tag.setAttribute('aria-hidden', 'true');
     const teamName = element('span', team.team?.displayName || team.team?.name || 'Team TBD', 'score-team-name');
     if (hasBall(team)) {
-      const badge = element('span', '🏈 BALL');
+      const badge = element('span', '🏈');
       badge.setAttribute('aria-label', 'Has possession');
       Object.assign(badge.style, {
         display: 'inline-block', marginInlineStart: '.5em', padding: '.2em .4em',
