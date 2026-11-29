@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Live sports scores on a venue-branded iPad or TV. Explore TFI Scoreboard for bars and restaurants.">
+  <meta name="theme-color" content="#101210">
+  <title>Scoreboards for Bars &amp; Restaurants | TFI Scoreboard</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    .venue-page { padding-block: 24px 56px; }
+    .venue-nav, .venue-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+    .venue-nav { justify-content: space-between; margin-bottom: 24px; }
+    .venue-hero {
+      padding: clamp(24px, 6vw, 80px); border: 1px solid #465b36; border-radius: 12px;
+      background: linear-gradient(120deg, #101710 42%, #202e19 100%);
+    }
+    .venue-hero h1 { max-width: 18ch; margin: 8px 0 16px; font: 900 clamp(32px, 6vw, 72px)/1.04 TFIHeavy, Arial, sans-serif; }
+    .venue-hero p:not(.eyebrow) { max-width: 52ch; margin-bottom: 24px; }
+    .venue-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+    .venue-grid article { border: 1px solid #35462f; border-radius: 8px; padding: 20px; background: #131a13; }
+    .venue-grid h3 { margin-top: 0; }
+    .venue-grid p { margin-bottom: 0; }
+    .venue-page section + section { margin-top: 32px; }
+    .venue-actions .button { min-height: 44px; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <main id="main" class="wrap venue-page" tabindex="-1">
+    <nav class="venue-nav" aria-label="Scoreboard navigation">
+      <a href="./">The Favorite Index</a>
+      <a href="./scores.html">Live Scores</a>
+    </nav>
+    <section class="venue-hero" aria-labelledby="venue-title">
+      <p class="eyebrow">TFI SCOREBOARD</p>
+      <h1 id="venue-title">Live sports scores for bars and restaurants</h1>
+      <p>Give guests a branded scoreboard they can pick up at the bar, tap on a counter, or see across the room. They can follow several games at once while your TVs stay on the main game.</p>
+      <div class="venue-actions">
+        <a class="button" href="https://x.com/TFIScoreboard">Request a demo on X</a>
+        <a class="button outline" href="./scores.html?view=tablet">Try the tablet scoreboard</a>
+      </div>
+    </section>
+    <section aria-labelledby="format-title">
+      <h2 id="format-title">Choose how guests see it</h2>
+      <div class="venue-grid">
+        <article><h3>Handheld iPad</h3><p>Keep it behind the bar and hand it to a guest who wants to follow a game. Guests can search teams, follow matchups across leagues, and tap a game to go full-screen.</p></article>
+        <article><h3>Mounted tablet</h3><p>Put a dedicated touchscreen at the bar so guests can check scores themselves. Add your venue name and logo, and keep setup behind a staff PIN.</p></article>
+        <article><h3>Dedicated TV</h3><p>Use Broadcast view to show the full slate, or pick the games you want and open a TV link for that lineup.</p></article>
+      </div>
+    </section>
+    <section aria-labelledby="demo-title">
+      <h2 id="demo-title">See it in action</h2>
+      <p>The Atlas Room in West Des Moines is our first venue setup. To talk through a demo for your space, message <a href="https://x.com/TFIScoreboard">@TFIScoreboard</a> with your venue name and city.</p>
+      <a href="./scores.html?view=broadcast&amp;controls=0">Open the TV scoreboard</a>
+    </section>
+  </main>
+</body>
+</html>
