@@ -23,6 +23,7 @@ const board = document.querySelector('#scoreboard-games');
 const feeds = new Map();
 const pageUrl = new URL(location.href);
 const broadcast = pageUrl.searchParams.get('view') === 'broadcast';
+const tablet = pageUrl.searchParams.get('view') === 'tablet';
 const requestedSport = pageUrl.searchParams.get('sport')?.toUpperCase();
 const selectedSport = leagues.includes(requestedSport) ? requestedSport : '';
 const selectedLeagues = selectedSport ? [selectedSport] : leagues;
@@ -62,6 +63,7 @@ if (!broadcast) {
     navigation.append(link);
   }
   controls.querySelector('label').replaceWith(navigation);
+  if (tablet) controls.append(resetForNextGuest());
 
   const broadcastLink = controls.querySelector('a[href*="view=broadcast"]');
   const broadcastUrl = new URL(pageUrl);
@@ -147,7 +149,11 @@ function openGame(id, match, increases) {
     });
     gameDialogStatus = element('p', '', 'scoreboard-meta');
     gameDialogStatus.setAttribute('role', 'status');
-    gameDialog.append(close, title, gameDialogStatus, gameDialogBody);
+    const actions = element('div');
+    Object.assign(actions.style, { display: 'flex', flexWrap: 'wrap', gap: '8px' });
+    actions.append(close);
+    if (tablet) actions.append(resetForNextGuest());
+    gameDialog.append(actions, title, gameDialogStatus, gameDialogBody);
     gameDialog.addEventListener('close', () => {
       const trigger = [...board.querySelectorAll('[data-game-id]')]
         .find(button => button.dataset.gameId === focusedGameId);
@@ -159,6 +165,25 @@ function openGame(id, match, increases) {
   focusedGameId = id;
   showGame(match, increases);
   gameDialog.showModal();
+}
+
+function resetForNextGuest() {
+  const reset = element('a', 'Reset to All Sports', 'button small outline');
+  const destination = new URL(pageUrl);
+  destination.searchParams.delete('sport');
+  destination.searchParams.delete('return');
+  destination.hash = '';
+  reset.href = destination.href;
+  reset.style.minHeight = '48px';
+  if (!selectedSport) {
+    reset.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (gameDialog?.open) gameDialog.close();
+      window.scrollTo(0, 0);
+    });
+  }
+  return reset;
 }
 
 function gameCard(sport, game, state, increases, clickable = !broadcast) {
