@@ -67,6 +67,66 @@ let gameDialog;
 let gameDialogBody;
 let gameDialogStatus;
 let gameBoxScore;
+let playerStats;
+let statsTimer;
+let statsRequest;
+
+function stopStats() {
+  clearInterval(statsTimer);
+  statsRequest?.abort();
+  statsRequest = undefined;
+}
+
+async function refreshStats() {
+  if (statsRequest || !playerStats.open || !gameDialog.open) return;
+  const [sport, gameId] = focusedGameId.split(':');
+  const request = new AbortController();
+  statsRequest = request;
+  const body = playerStats.querySelector('div');
+  try {
+    const response = await fetch('/api/football-boxscore?' + new URLSearchParams({ sport, gameId }), { signal: request.signal });
+    if (!response.ok) throw new Error('Stats unavailable');
+    const { teams } = await response.json();
+    if (request.signal.aborted) return;
+    const fragment = document.createDocumentFragment();
+    for (const team of teams) {
+      fragment.append(element('h3', team.name));
+      for (const group of team.groups) {
+        const scroll = element('div');
+        scroll.style.overflowX = 'auto';
+        const table = element('table');
+        table.style.borderSpacing = '12px 6px';
+        const caption = element('caption', group.name);
+        caption.style.textTransform = 'capitalize';
+        caption.style.textAlign = 'left';
+        const head = table.createTHead().insertRow();
+        for (const label of ['Player', ...group.columns]) {
+          const cell = element('th', label);
+          cell.scope = 'col';
+          head.append(cell);
+        }
+        const rows = table.createTBody();
+        for (const player of group.players) {
+          const row = rows.insertRow();
+          const name = element('th', player.name);
+          name.scope = 'row';
+          row.append(name);
+          group.columns.forEach((_, i) => { row.insertCell().textContent = String(player.stats[i] ?? '—'); });
+        }
+        table.prepend(caption);
+        scroll.append(table);
+        fragment.append(scroll);
+      }
+    }
+    if (!teams.length) fragment.append(element('p', 'Player stats aren’t available yet.'));
+    body.replaceChildren(fragment);
+  } catch {
+    if (!request.signal.aborted) body.textContent = 'Player stats temporarily unavailable. Retrying shortly.';
+  } finally {
+    if (statsRequest === request) statsRequest = undefined;
+  }
+}
+
 if (broadcast) document.body.classList.add('score-broadcast');
 
 if (selectedSport) {
@@ -215,6 +275,11 @@ function footballBoxScoreUrl(sport, gameId) {
 
 function showGame(match, increases) {
   const boxScoreUrl = match && match.state !== 'pre' ? footballBoxScoreUrl(match.sport, match.game.id) : '';
+  playerStats.hidden = !boxScoreUrl;
+  if (!boxScoreUrl) {
+    playerStats.open = false;
+    stopStats();
+  }
   gameBoxScore.hidden = !boxScoreUrl;
   gameBoxScore.style.display = boxScoreUrl ? '' : 'none';
   if (boxScoreUrl) gameBoxScore.href = boxScoreUrl;
@@ -277,10 +342,27 @@ function openGame(id, match, increases) {
     gameBoxScore.style.minHeight = '48px';
     actions.append(close, gameBoxScore);
     if (tablet) actions.append(resetForNextGuest());
-    gameDialog.append(actions, title, gameDialogStatus, gameDialogBody);
+    playerStats = element('details');
+    playerStats.style.maxWidth = '1200px';
+    playerStats.style.margin = '16px auto';
+    const summary = element('summary', 'Player stats');
+    summary.style.cursor = 'pointer';
+    summary.style.padding = '12px';
+    const statsBody = element('div');
+    playerStats.append(summary, statsBody);
+    playerStats.addEventListener('toggle', () => {
+      stopStats();
+      if (!playerStats.open || !gameDialog.open) return;
+      statsBody.textContent = 'Loading player stats…';
+      refreshStats();
+      statsTimer = setInterval(refreshStats, 20000);
+    });
+    gameDialog.append(actions, title, gameDialogStatus, playerStats, gameDialogBody);
     gameDialog.addEventListener('close', () => {
       const trigger = [...board.querySelectorAll('[data-game-id]')]
         .find(button => button.dataset.gameId === focusedGameId);
+      stopStats();
+      playerStats.open = false;
       focusedGameId = '';
       (trigger ?? controls.querySelector('nav a'))?.focus({ preventScroll: true });
     });
