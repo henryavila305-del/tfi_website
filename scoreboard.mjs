@@ -10,7 +10,6 @@ function centralDate(date) {
 }
 const displayDate = new Intl.DateTimeFormat('en-US', { timeZone: zone, dateStyle: 'full' });
 const displayTime = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeStyle: 'short' });
-const leagues = Object.keys(sports);
 const sportLabels = [
   ['', 'All Sports'], ['NFL', 'NFL'], ['NBA', 'NBA'], ['NHL', 'NHL'],
   ['NCAAF', 'College Football'], ['NCAAB', 'College Basketball'], ['MLB', 'MLB'], ['SOCCER', 'Soccer'],
@@ -23,6 +22,7 @@ const board = document.querySelector('#scoreboard-games');
 const feeds = new Map();
 const pageUrl = new URL(location.href);
 const broadcast = pageUrl.searchParams.get('view') === 'broadcast';
+const leagues = Object.keys(sports).filter(sport => !broadcast || sport !== 'SOCCER');
 const tablet = pageUrl.searchParams.get('view') === 'tablet';
 const requestedSport = pageUrl.searchParams.get('sport')?.toUpperCase();
 const selectedSport = leagues.includes(requestedSport) ? requestedSport : '';
@@ -497,10 +497,12 @@ function render() {
     copyTv.style.minHeight = '44px';
     copyTv.addEventListener('click', async () => {
       try {
-        if (following.size > 100) throw new Error('Follow up to 100 games to share a TV link.');
+        const tvGames = [...following].filter(([id]) => !id.startsWith('SOCCER:'));
+        if (!tvGames.length) throw new Error('Follow a game from another sport to share a TV link.');
+        if (tvGames.length > 100) throw new Error('Follow up to 100 games to share a TV link.');
         const venueName = document.querySelector('#score-venue-heading:not([hidden])')?.textContent;
         const venueImage = document.querySelector('#score-venue-logo:not([hidden])');
-        const link = await makeFollowingTvLink([...following], venueName, venueImage);
+        const link = await makeFollowingTvLink(tvGames, venueName, venueImage);
         try {
           await navigator.clipboard.writeText(link);
           if (copyTv.isConnected) copyTv.textContent = 'TV link copied';
