@@ -13,7 +13,7 @@ const displayTime = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeStyle
 const leagues = Object.keys(sports);
 const sportLabels = [
   ['', 'All Sports'], ['NFL', 'NFL'], ['NBA', 'NBA'], ['NHL', 'NHL'],
-  ['NCAAF', 'College Football'], ['NCAAB', 'College Basketball'], ['MLB', 'MLB'],
+  ['NCAAF', 'College Football'], ['NCAAB', 'College Basketball'], ['MLB', 'MLB'], ['SOCCER', 'Soccer'],
 ];
 const sections = [['in', 'Live now'], ['pre', 'Upcoming'], ['post', 'Final'], ['other', 'Other game statuses']];
 const clock = document.querySelector('#scoreboard-date');

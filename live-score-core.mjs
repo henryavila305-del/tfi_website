@@ -1,4 +1,4 @@
-export const sports=Object.freeze({NBA:'basketball/nba',NHL:'hockey/nhl',NFL:'football/nfl',MLB:'baseball/mlb',NCAAF:'football/college-football',NCAAB:'basketball/mens-college-basketball'});
+export const sports=Object.freeze({NBA:'basketball/nba',NHL:'hockey/nhl',NFL:'football/nfl',MLB:'baseball/mlb',NCAAF:'football/college-football',NCAAB:'basketball/mens-college-basketball',SOCCER:'soccer/all'});
 const normalize=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function matches(team,name){return [team.displayName,team.shortDisplayName,team.name,team.abbreviation].some(x=>x&&normalize(x)===normalize(name));}
 export function scoreForPick(pick,events){
