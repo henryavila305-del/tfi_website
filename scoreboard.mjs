@@ -73,6 +73,14 @@ let oddsGame;
 let oddsRequest;
 let oddsTimer;
 
+function showOddsUnavailable(message) {
+  const link = element('a', 'View live football odds on DraftKings ↗', 'button small outline');
+  link.href = 'https://sportsbook.draftkings.com/?category=live-in-game&subcategory=football';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  oddsPanel.replaceChildren(element('p', message), link);
+}
+
 function closeOdds() {
   clearInterval(oddsTimer);
   oddsRequest?.abort();
@@ -95,9 +103,10 @@ async function refreshOdds() {
       list.append(element('li', row.book + ' · ' + row.label + ' · ' + row.lines.join(' / ') +
         ' · Updated ' + displayTime.format(row.updated) + ' CT'));
     }
-    oddsPanel.replaceChildren(data.rows.length ? list : element('p', 'No current in-game odds reported. Checking again shortly.'));
+    if (data.rows.length) oddsPanel.replaceChildren(list);
+    else showOddsUnavailable('No current in-game lines available inside TFI.');
   } catch (error) {
-    if (!request.signal.aborted) oddsPanel.textContent = error.message;
+    if (!request.signal.aborted) showOddsUnavailable('Live prices are currently unavailable inside TFI.');
   } finally {
     if (oddsRequest === request) oddsRequest = undefined;
   }
