@@ -53,6 +53,8 @@ let broadcastPage = 0;
 let broadcastPageCount = 1;
 let broadcastState = '';
 let refreshing = false;
+let searchInput;
+let searchTerms = [];
 let previousScores = new Map();
 let focusedGameId = '';
 let gameDialog;
@@ -85,10 +87,46 @@ if (!broadcast) {
   controls.querySelector('label').replaceWith(navigation);
   if (tablet) controls.append(resetForNextGuest());
 
+  const search = element('label', '', 'scoreboard-meta');
+  Object.assign(search.style, {
+    display: 'grid', gap: '6px', width: 'min(100%, 440px)', marginBottom: '12px',
+  });
+  search.append(element('strong', 'Search teams'));
+  searchInput = element('input');
+  searchInput.type = 'search';
+  searchInput.placeholder = 'Team name or abbreviation';
+  searchInput.maxLength = 80;
+  Object.assign(searchInput.style, {
+    minHeight: '44px', padding: '8px 12px', border: '1px solid #627655',
+    borderRadius: '5px', color: '#fff', background: '#151c14', font: 'inherit',
+  });
+  searchInput.addEventListener('input', () => {
+    const wasSearching = Boolean(searchTerms.length);
+    searchTerms = normalizeTeamSearch(searchInput.value).split(' ').filter(Boolean);
+    render();
+    if (!wasSearching && searchTerms.length) refresh();
+  });
+  search.append(searchInput);
+  status.before(search);
+
   const broadcastLink = controls.querySelector('a[href*="view=broadcast"]');
   const broadcastUrl = new URL(pageUrl);
   broadcastUrl.searchParams.set('view', 'broadcast');
   broadcastLink.href = broadcastUrl.href;
+}
+
+function normalizeTeamSearch(value) {
+  return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function matchesTeamSearch(game, terms) {
+  return game.competitions[0].competitors.some(({ team }) => {
+    const name = normalizeTeamSearch([
+      team?.displayName, team?.shortDisplayName, team?.name, team?.abbreviation,
+    ].filter(Boolean).join(' '));
+    return terms.every(term => name.includes(term));
+  });
 }
 
 function element(tag, content, className) {
@@ -201,6 +239,8 @@ function resetForNextGuest() {
     saveFollowing();
     if (selectedSport) return;
     event.preventDefault();
+    searchTerms = [];
+    if (searchInput) searchInput.value = '';
     if (gameDialog?.open) gameDialog.close();
     window.scrollTo(0, 0);
     render();
@@ -289,6 +329,8 @@ function render() {
   const today = centralDate(now);
   clock.dateTime = today;
   clock.textContent = displayDate.format(now);
+  const searching = Boolean(searchTerms.length);
+  const visibleLeagues = searching ? leagues : selectedLeagues;
   const games = new Map();
   const missing = new Set();
   const timestamps = [];
@@ -304,7 +346,7 @@ function render() {
         : type?.name === 'STATUS_SCHEDULED' || (type?.state === 'pre' && !type.name) ? 'pre' : 'other';
       const id = sport + ':' + game.id;
       const onSlate = centralDate(date) === today || state === 'in';
-      if ((!onSlate || !selectedLeagues.includes(sport)) && !following.has(id)) continue;
+      if ((!onSlate || !visibleLeagues.includes(sport)) && !following.has(id)) continue;
       const previous = games.get(id);
       if (!previous || Date.parse(feed.updatedAt) >= previous.updatedAt) {
         games.set(id, { sport, game, state, onSlate, updatedAt: Date.parse(feed.updatedAt) });
@@ -332,7 +374,8 @@ function render() {
     }
     previousScores = currentScores;
   }
-  const allGames = [...games.values()].filter(({ sport, onSlate }) => onSlate && selectedLeagues.includes(sport));
+  const allGames = [...games.values()].filter(({ sport, game, onSlate }) =>
+    onSlate && visibleLeagues.includes(sport) && (!searching || matchesTeamSearch(game, searchTerms)));
   const groups = sections.map(([state, label]) => ({
     state, label,
     matches: allGames.filter(game => game.state === state)
@@ -360,7 +403,7 @@ function render() {
     visibleGroups = [pages[broadcastPage] ?? groups[0]];
   }
   const fragment = document.createDocumentFragment();
-  if (!broadcast && following.size) {
+  if (!broadcast && !searching && following.size) {
     const section = element('section', '', 'scoreboard-group');
     const heading = element('h2', 'Following');
     heading.style.flex = '1';
@@ -403,6 +446,17 @@ function render() {
     section.append(list);
     fragment.append(section);
   }
+  if (searching) {
+    const heading = element('p', 'Search results across all sports', 'scoreboard-meta');
+    fragment.append(heading);
+    visibleGroups = visibleGroups.filter(group => group.matches.length);
+    if (!visibleGroups.length) {
+      const checkedLeagues = new Set([...feeds.keys()].map(key => key.split(':')[0]));
+      const message = checkedLeagues.size < leagues.length ? 'Checking scores across sports…'
+        : 'No matching games on the available slate.';
+      fragment.append(element('p', message));
+    }
+  }
   for (const { state, label, matches } of visibleGroups) {
     const section = element('section', '', 'scoreboard-group');
     const pageLabel = broadcast && broadcastPageCount > 1 ? ' · ' + (broadcastPage + 1) + ' / ' + broadcastPageCount : '';
@@ -435,6 +489,7 @@ function render() {
 async function refresh() {
   if (refreshing || document.hidden) return;
   refreshing = true;
+  const searching = Boolean(searchTerms.length);
   try {
     const now = new Date();
     const centralDay = centralDate(now);
@@ -443,7 +498,7 @@ async function refresh() {
     const hour = Number(hourFormat.format(now));
     if (hour < 6) dateKeys.unshift(new Date(midnight - 86400000).toISOString().slice(0, 10));
     if (hour >= 23) dateKeys.push(new Date(midnight + 86400000).toISOString().slice(0, 10));
-    const requested = new Set(selectedLeagues.flatMap(sport => dateKeys.map(date => sport + ':' + date)));
+    const requested = new Set((searching ? leagues : selectedLeagues).flatMap(sport => dateKeys.map(date => sport + ':' + date)));
     for (const [id, date] of following) requested.add(id.split(':')[0] + ':' + date);
     const keys = [...requested].map(key => key.split(':'));
     await Promise.all(keys.map(async ([sport, date]) => {
@@ -463,6 +518,7 @@ async function refresh() {
     render();
   } finally {
     refreshing = false;
+    if (!searching && searchTerms.length) refresh();
   }
 }
 
