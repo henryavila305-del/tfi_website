@@ -304,15 +304,18 @@ function gameCard(sport, game, state, increases, clickable = !broadcast) {
   const card = element('li', '', 'scoreboard-game');
   card.dataset.state = state;
   const gameStatus = game.status ?? game.competitions[0].status;
+  const footballLive = state === 'in' && (sport === 'NFL' || sport === 'NCAAF') &&
+    gameStatus?.type?.name !== 'STATUS_HALFTIME';
+  const redZone = footballLive && game.competitions[0].isRedZone === true;
+  if (redZone) card.dataset.redZone = 'true';
   const detail = gameStatus?.type?.shortDetail || gameStatus?.type?.description || gameStatus?.displayClock;
   const start = displayTime.format(new Date(game.date)) + ' CT';
   const scheduled = state === 'pre';
   const header = element('div', '', 'score-game-status');
-  header.append(element('b', sport === 'SOCCER' ? game.competition || 'Soccer' : sport), element('span', scheduled ? start : detail || start));
+  header.append(element('b', sport === 'SOCCER' ? game.competition || 'Soccer' : sport + (redZone ? ' · RED ZONE' : '')), element('span', scheduled ? start : detail || start));
   card.append(header);
   const teams = game.competitions[0].competitors;
-  const possessionSide = state === 'in' && (sport === 'NFL' || sport === 'NCAAF') &&
-    gameStatus?.type?.name !== 'STATUS_HALFTIME' ? game.competitions[0].possessionSide : undefined;
+  const possessionSide = footballLive ? game.competitions[0].possessionSide : undefined;
   const hasBall = team => (possessionSide === 'home' || possessionSide === 'away') && team.homeAway === possessionSide;
   for (const team of [...teams].sort((a, b) => Number(a.homeAway === 'home') - Number(b.homeAway === 'home'))) {
     const row = element('div', '', 'scoreboard-team');

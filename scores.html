@@ -775,6 +775,27 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       border-radius: 7px;
       background: #e7ebdf;
     }
+    .scoreboard-game[data-red-zone="true"],
+    .score-broadcast .scoreboard-game[data-red-zone="true"] {
+      border-color: #ff6475;
+      background: #30141e;
+      box-shadow: inset 0 0 0 1px #ff647540;
+    }
+    .scoreboard-game[data-red-zone="true"] .score-game-status {
+      background: #401924;
+    }
+    .scoreboard-game[data-red-zone="true"] .score-game-status b {
+      color: #ffbac4;
+    }
+    @supports (clip-path: polygon(0 0, 100% 0, 0 100%)) {
+      .score-broadcast .scoreboard-game[data-red-zone="true"] {
+        border-color: transparent;
+        background: linear-gradient(125deg, #ff6475, #c83967) border-box;
+      }
+      .score-broadcast .scoreboard-game[data-red-zone="true"]::before {
+        background: #30141e;
+      }
+    }
   </style>
 </head>
 <body class="score-page">
