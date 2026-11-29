@@ -67,6 +67,42 @@ let gameDialog;
 let gameDialogBody;
 let gameDialogStatus;
 let gameBoxScore;
+let oddsToggle;
+let oddsPanel;
+let oddsGame;
+let oddsRequest;
+let oddsTimer;
+
+function closeOdds() {
+  clearInterval(oddsTimer);
+  oddsRequest?.abort();
+  oddsRequest = undefined;
+  oddsPanel.hidden = true;
+  oddsToggle.setAttribute('aria-expanded', 'false');
+}
+
+async function refreshOdds() {
+  if (oddsRequest || !oddsGame || oddsPanel.hidden || !gameDialog.open) return;
+  const request = new AbortController();
+  oddsRequest = request;
+  try {
+    const response = await fetch('/api/nfl-live-odds?' + new URLSearchParams(oddsGame), { signal: request.signal });
+    const data = await response.json();
+    if (request.signal.aborted) return;
+    if (!response.ok) throw Error(data.error || 'Live odds unavailable.');
+    const list = element('ul');
+    for (const row of data.rows) {
+      list.append(element('li', row.book + ' · ' + row.label + ' · ' + row.lines.join(' / ') +
+        ' · Updated ' + displayTime.format(row.updated) + ' CT'));
+    }
+    oddsPanel.replaceChildren(data.rows.length ? list : element('p', 'No current in-game odds reported. Checking again shortly.'));
+  } catch (error) {
+    if (!request.signal.aborted) oddsPanel.textContent = error.message;
+  } finally {
+    if (oddsRequest === request) oddsRequest = undefined;
+  }
+}
+
 let playerStats;
 let statsTimer;
 let statsRequest;
@@ -274,6 +310,14 @@ function footballBoxScoreUrl(sport, gameId) {
 }
 
 function showGame(match, increases) {
+  const teams = match?.game.competitions[0]?.competitors;
+  const home = teams?.find(team => team.homeAway === 'home')?.team?.displayName;
+  const away = teams?.find(team => team.homeAway === 'away')?.team?.displayName;
+  oddsGame = match?.sport === 'NFL' && match.state === 'in' && home && away
+    ? { home, away, start: match.game.date } : undefined;
+  oddsToggle.hidden = !oddsGame;
+  oddsToggle.style.display = oddsGame ? '' : 'none';
+  if (!oddsGame) closeOdds();
   const boxScoreUrl = match && match.state !== 'pre' ? footballBoxScoreUrl(match.sport, match.game.id) : '';
   const statsToggle = gameDialog.querySelector('button[aria-controls="football-player-stats"]');
   statsToggle.hidden = !boxScoreUrl;
@@ -358,6 +402,26 @@ function openGame(id, match, increases) {
     summary.hidden = true;
     playerStats.id = 'football-player-stats';
     actions.insertBefore(statsToggle, gameBoxScore);
+    oddsToggle = element('button', 'Live odds', 'button small outline');
+    oddsToggle.type = 'button';
+    oddsToggle.style.minHeight = '48px';
+    oddsToggle.setAttribute('aria-controls', 'game-live-odds');
+    oddsPanel = element('section');
+    oddsPanel.id = 'game-live-odds';
+    oddsPanel.setAttribute('aria-label', 'Live odds');
+    oddsPanel.setAttribute('aria-live', 'polite');
+    oddsPanel.style.maxWidth = '1200px';
+    oddsPanel.style.margin = '16px auto';
+    closeOdds();
+    oddsToggle.addEventListener('click', () => {
+      if (!oddsPanel.hidden) return closeOdds();
+      oddsPanel.hidden = false;
+      oddsToggle.setAttribute('aria-expanded', 'true');
+      oddsPanel.textContent = 'Loading live odds…';
+      refreshOdds();
+      oddsTimer = setInterval(refreshOdds, 30000);
+    });
+    actions.insertBefore(oddsToggle, gameBoxScore);
     const statsBody = element('div');
     playerStats.append(summary, statsBody);
     playerStats.addEventListener('toggle', () => {
@@ -369,12 +433,13 @@ function openGame(id, match, increases) {
       refreshStats();
       statsTimer = setInterval(refreshStats, 20000);
     });
-    gameDialog.append(actions, title, gameDialogStatus, playerStats, gameDialogBody);
+    gameDialog.append(actions, title, gameDialogStatus, oddsPanel, playerStats, gameDialogBody);
     gameDialog.addEventListener('close', () => {
       const trigger = [...board.querySelectorAll('[data-game-id]')]
         .find(button => button.dataset.gameId === focusedGameId);
       stopStats();
       playerStats.open = false;
+      closeOdds();
       focusedGameId = '';
       (trigger ?? controls.querySelector('nav a'))?.focus({ preventScroll: true });
     });
