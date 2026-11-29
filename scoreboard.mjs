@@ -349,7 +349,7 @@ function openGame(id, match, increases) {
     playerStats.style.maxWidth = '1200px';
     playerStats.style.margin = '16px auto';
     const summary = element('summary', 'Player stats');
-    const statsToggle = element('button', 'View player stats', 'button');
+    const statsToggle = element('button', 'View player stats', 'button small outline');
     statsToggle.type = 'button';
     statsToggle.setAttribute('aria-expanded', 'false');
     statsToggle.setAttribute('aria-controls', 'football-player-stats');
