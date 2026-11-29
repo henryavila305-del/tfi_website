@@ -357,15 +357,18 @@ function gameCard(sport, game, state, increases, clickable = !broadcast) {
   }
   const lastPlay = footballLive ? game.competitions[0].lastPlay : '';
   if (lastPlay) {
-    const play = element('p', 'Last play: ' + lastPlay);
+    const play = element('p');
+    const description = element('span', 'Last play: ' + lastPlay);
     Object.assign(play.style, {
       margin: '0', padding: '8px 14px', borderTop: '1px solid #68758555',
       color: '#dce6ee', fontSize: 'clamp(12px, 1.5vh, 18px)', lineHeight: '1.35',
       overflowWrap: 'anywhere',
     });
-    if (broadcast) Object.assign(play.style, {
-      display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: '2', overflow: 'hidden',
+    if (broadcast) Object.assign(description.style, {
+      display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: '2',
+      overflow: 'hidden', maxHeight: '2.7em',
     });
+    play.append(description);
     card.append(play);
   }
   if (clickable && game.id != null) {
