@@ -18,3 +18,5 @@
 .completed-grid .pick-copy{min-width:0}.completed-grid .pick-copy h2{font-size:clamp(21px,2vw,29px);overflow-wrap:anywhere}.completed-grid .result-pill[data-result="loss"]{color:#ff5252}.loss-mark{font:38px Arial;line-height:28px}.team-badge{font-weight:bold;color:var(--lime)}
 
 .live-score{grid-column:1/-1;display:flex;flex-direction:column;gap:7px;border-top:1px solid #394629;padding-top:12px;margin-top:4px;font-family:Arial,sans-serif;font-style:normal;line-height:1.5}.live-score b{font-size:10px;color:#cedbc4}.live-score span{font-size:13px;color:#fff}.live-score small{font-size:8px;color:#aab5a0}.live-score[data-state="in"] b{color:var(--lime)}
+
+.premium-pick-art{display:block;width:100%;max-width:420px;height:auto;margin-top:16px;border-radius:8px}
