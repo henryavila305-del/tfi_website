@@ -30,3 +30,16 @@ export function csvText(headers, rows) {
   return "\uFEFF" + [headers,...rows].map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
+
+const betMarkets = new Set(['Moneyline', 'Spread', 'Total', 'Player prop']);
+
+export function betDetails(input) {
+  const { date, market, odds, units } = input ?? {};
+  const selection = typeof input?.selection === 'string' ? input.selection.trim() : '';
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !(new Date(date + 'T00:00:00Z').toJSON() ?? '').startsWith(date) ||
+      !betMarkets.has(market) || !selection || selection.length > 120 ||
+      !Number.isInteger(odds) || Math.abs(odds) < 100 || Math.abs(odds) > 100000 ||
+      !Number.isFinite(units) || units <= 0 || units > 10000) return null;
+  return { date, market, selection, odds, units };
+}
