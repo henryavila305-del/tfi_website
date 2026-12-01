@@ -33,7 +33,7 @@ assert.equal((html.match(/class="ranked-pick /g)||[]).length,3,'Three historical
 const whopUrls = ['https://whop.com/x-63cc/tfi-premium/'];
 assert.match(
   html,
-  /<a\b[^>]*class="button"[^>]*href="https:\/\/whop\.com\/x-63cc\/tfi-premium\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>Join TFI Premium\s*[—–-]\s*\$9\.99\/month\s*[^<]*<\/a>/,
+  /<a\b[^>]*class="button"[^>]*href="https:\/\/whop\.com\/x-63cc\/tfi-premium\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>Visit TFI on Whop ↗\s*[^<]*<\/a>/,
   'Official TFI Premium membership link must be enabled and secure'
 );
 const externalUrls = [...html.matchAll(/https:\/\/[^\s"'<>]+/g)].map(match => match[0]);
