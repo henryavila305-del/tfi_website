@@ -1,3 +1,5 @@
+import { validProfit } from './tracker-reporting.mjs';
+
 const status = document.querySelector('#tracker-status');
 const login = document.querySelector('#tracker-login');
 const account = document.querySelector('#tracker-account');
@@ -22,6 +24,56 @@ function filterBets(bets, query, grade) {
     const text = [bet.selection, bet.market, bet.date].join(' ').toLowerCase();
     return (!grade || bet.status === grade) && terms.every(term => text.includes(term));
   });
+}
+
+function profitByDate(bets) {
+  const daily = new Map();
+  for (const bet of bets) {
+    const profit = validProfit(bet);
+    if (profit !== null) daily.set(bet.date, (daily.get(bet.date) || 0) + profit);
+  }
+  let total = 0;
+  return [...daily].sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, profit]) => ({ date, total: total += profit }));
+}
+
+function renderProfitChart(bets) {
+  const points = profitByDate(bets);
+  const chart = document.querySelector('#tracker-profit-chart');
+  chart.replaceChildren();
+  if (!points.length) {
+    const message = document.createElement('p');
+    message.textContent = 'Grade a bet to see your profit history.';
+    chart.append(message);
+    return;
+  }
+  const figure = document.createElement('figure');
+  const caption = document.createElement('figcaption');
+  const svg = (tag, attributes) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    return node;
+  };
+  const final = points.at(-1).total;
+  const plot = svg('svg', { viewBox: '0 0 640 180', role: 'img',
+    'aria-label': 'Cumulative net profit by game date, ending at ' + final.toFixed(2) + ' units' });
+  const low = Math.min(0, ...points.map(point => point.total));
+  const high = Math.max(0, ...points.map(point => point.total));
+  const y = value => high === low ? 90 : 164 - ((value - low) / (high - low)) * 148;
+  const start = Date.parse(points[0].date);
+  const duration = Date.parse(points.at(-1).date) - start;
+  const coords = points.map(point => [duration ? 12 + 616 * (Date.parse(point.date) - start) / duration : 320, y(point.total)]);
+  plot.append(svg('line', { x1: 12, x2: 628, y1: y(0), y2: y(0), stroke: '#62745e', 'stroke-dasharray': '5 5' }));
+  if (coords.length > 1) plot.append(svg('polyline', { points: coords.map(pair => pair.join(',')).join(' '), fill: 'none', stroke: '#c0ff59', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  const [cx, cy] = coords.at(-1);
+  plot.append(svg('circle', { cx, cy, r: 5, fill: '#c0ff59' }));
+  const dates = document.createElement('span');
+  dates.textContent = points.length === 1 ? points[0].date : points[0].date + ' to ' + points.at(-1).date;
+  const amount = document.createElement('strong');
+  amount.textContent = final.toFixed(2) + 'u net';
+  caption.append(dates, amount);
+  figure.append(plot, caption);
+  chart.append(figure);
 }
 
 async function request({ path = '', method = 'GET', data } = {}) {
@@ -52,6 +104,7 @@ async function loadBets() {
   metricIds.forEach((id, index) => { document.querySelector(id).textContent = metrics[index]; });
   accountBets = bets.sort((a, b) => b.date.localeCompare(a.date));
   renderBets();
+  renderProfitChart(accountBets);
 }
 
 function renderBets() {
@@ -85,6 +138,7 @@ function clearAccount(message) {
   token = '';
   requestId = undefined;
   accountBets = [];
+  document.querySelector('#tracker-profit-chart').replaceChildren();
   search.value = '';
   gradeFilter.value = '';
   list.replaceChildren();
