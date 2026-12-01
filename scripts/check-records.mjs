@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 const html = await readFile('index.html', 'utf8');
 const expected = [
-  { name:'Top 3', w:179, l:141, p:0 },
-  { name:'Premium / Max Bet', w:76, l:38, p:1 },
+  { name:'Top 3', w:182, l:141, p:0 },
+  { name:'Premium / Max Bet', w:76, l:39, p:1 },
   { name:'Dog of the Day', w:35, l:23, p:0 }
 ];
 const panels = [...html.matchAll(/<article class="record-panel"[\s\S]*?<\/article>/g)].map(m => m[0]);
