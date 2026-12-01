@@ -42,7 +42,7 @@
     .tracker-metrics dt { color: #c0ccbc; font-size: .85rem; }
     .tracker-metrics dd { margin: 4px 0 0; font-size: clamp(1.4rem, 3.5vw, 2.25rem); font-weight: 800; font-variant-numeric: tabular-nums; }
     .tracker-fields label, #tracker-login label { display: grid; gap: 6px; min-width: 0; }
-    #tracker-entry input, #tracker-entry select, #tracker-login input, #tracker-bets select, .tracker-filters input, .tracker-filters select {
+    #tracker-entry input, #tracker-entry select, #tracker-login input, #tracker-bets select, .tracker-filters input, .tracker-filters select, #tracker-performance-range {
       color: #f1f5ed; background: #0b100c; border: 1px solid #576950; border-radius: 6px;
       min-height: 44px; padding: 7px 10px; font: inherit;
     }
@@ -82,6 +82,16 @@
     </form>
     <section id="tracker-account" aria-label="My tracker dashboard" hidden>
       <div class="tracker-panel tracker-summary">
+        <div class="tracker-fields">
+          <label>Performance date range
+            <select id="tracker-performance-range">
+              <option value="0">All Time</option>
+              <option value="7">Last 7 Days</option>
+              <option value="30">Last 30 Days</option>
+            </select>
+          </label>
+        </div>
+        <p>Based on game dates in Central Time.</p>
         <dl class="tracker-metrics">
           <div><dt>Record (W–L–P)</dt><dd id="tracker-record"></dd></div>
           <div><dt>Net profit</dt><dd id="tracker-net"></dd></div>
