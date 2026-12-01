@@ -54,6 +54,11 @@ async function loadMatchup() {
     }
     document.querySelector('#matchup-source').textContent = 'Source: ESPN scoreboard · Feed checked ' + time.format(new Date(updatedAt)) + ' CT';
     document.querySelector('#matchup').hidden = false;
+    if (location.hostname === '127.0.0.1') {
+      const link = document.querySelector('#track-matchup');
+      link.href = './my-tracker.html?' + new URLSearchParams({ gameId, date, matchup: name(away[0]) + ' at ' + name(home[0]) });
+      link.hidden = false;
+    }
     status.textContent = '';
   } catch {
     status.textContent = 'Matchup data is temporarily unavailable. Try again from NFL Live Scores.';
