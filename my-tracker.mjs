@@ -1,4 +1,4 @@
-import { validProfit } from './tracker-reporting.mjs';
+import { summary, validProfit } from './tracker-reporting.mjs';
 
 const status = document.querySelector('#tracker-status');
 const login = document.querySelector('#tracker-login');
@@ -24,6 +24,30 @@ function filterBets(bets, query, grade) {
     const text = [bet.selection, bet.market, bet.date].join(' ').toLowerCase();
     return (!grade || bet.status === grade) && terms.every(term => text.includes(term));
   });
+}
+
+function performanceByMarket(bets) {
+  return ['Moneyline', 'Spread', 'Total', 'Player prop'].map(market => ({
+    market, ...summary(bets.filter(bet => bet.market === market)),
+  }));
+}
+
+function renderMarkets(bets) {
+  const rows = document.createDocumentFragment();
+  for (const { market, wins, losses, pushes, net, roi } of performanceByMarket(bets)) {
+    const row = document.createElement('tr');
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = market;
+    row.append(label);
+    for (const value of [wins + '–' + losses + '–' + pushes, net.toFixed(2) + 'u', roi === null ? '—' : roi.toFixed(2) + '%']) {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      row.append(cell);
+    }
+    rows.append(row);
+  }
+  document.querySelector('#tracker-market-results').replaceChildren(rows);
 }
 
 function profitByDate(bets) {
@@ -105,6 +129,7 @@ async function loadBets() {
   accountBets = bets.sort((a, b) => b.date.localeCompare(a.date));
   renderBets();
   renderProfitChart(accountBets);
+  renderMarkets(accountBets);
 }
 
 function renderBets() {
@@ -139,6 +164,7 @@ function clearAccount(message) {
   requestId = undefined;
   accountBets = [];
   document.querySelector('#tracker-profit-chart').replaceChildren();
+  document.querySelector('#tracker-market-results').replaceChildren();
   search.value = '';
   gradeFilter.value = '';
   list.replaceChildren();
