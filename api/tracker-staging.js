@@ -9,7 +9,11 @@ const unpack = ({ game_id, game_date, ...row }) => ({ ...row, gameId: game_id, d
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const send = (code, body) => res.status(code).json(body);
-  const { VERCEL_ENV, TFI_STAGING_SUPABASE_REF: ref, TFI_STAGING_SUPABASE_KEY: key } = process.env;
+  const { VERCEL_ENV, VERCEL_GIT_COMMIT_REF } = process.env;
+  // This publishable key is scoped to the isolated staging project.
+  const reviewBranch = VERCEL_ENV === 'preview' && VERCEL_GIT_COMMIT_REF === 'feature/unified-tfi-phase-3';
+  const ref = process.env.TFI_STAGING_SUPABASE_REF || (reviewBranch ? 'jvdalcujfbdqydyotdfo' : '');
+  const key = process.env.TFI_STAGING_SUPABASE_KEY || (reviewBranch ? 'sb_publishable_BCvnwOOpgToynuGmpyYO_g_D-M2xN-R' : '');
   if (VERCEL_ENV !== 'preview' || !/^[a-z]{20}$/.test(ref || '') ||
       ['tksgilnmlhkcxgawdlzu', 'tvpxojxcysnxievxqzmx'].includes(ref) || !key?.startsWith('sb_publishable_')) {
     return send(503, { error: 'Hosted tracker test access is closed.' });
