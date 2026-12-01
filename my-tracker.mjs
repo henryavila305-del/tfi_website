@@ -12,6 +12,17 @@ let requestId;
 let loadVersion = 0;
 const metricIds = ['#tracker-record', '#tracker-net', '#tracker-roi'];
 const empty = document.querySelector('#tracker-empty');
+const search = document.querySelector('#tracker-search');
+const gradeFilter = document.querySelector('#tracker-grade-filter');
+let accountBets = [];
+
+function filterBets(bets, query, grade) {
+  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  return bets.filter(bet => {
+    const text = [bet.selection, bet.market, bet.date].join(' ').toLowerCase();
+    return (!grade || bet.status === grade) && terms.every(term => text.includes(term));
+  });
+}
 
 async function request({ path = '', method = 'GET', data } = {}) {
   const response = await fetch(local ? '/api/tracker-beta' + path : '/api/tracker-staging' + (path === '/export' ? '?action=export' : ''), {
@@ -39,9 +50,15 @@ async function loadBets() {
   const { net, roi, wins, losses, pushes } = performance;
   const metrics = [wins + '–' + losses + '–' + pushes, net.toFixed(2) + 'u', roi === null ? '—' : roi.toFixed(2) + '%'];
   metricIds.forEach((id, index) => { document.querySelector(id).textContent = metrics[index]; });
-  empty.hidden = bets.length > 0;
-  bets.sort((a, b) => b.date.localeCompare(a.date));
-  list.replaceChildren(...bets.map(bet => {
+  accountBets = bets.sort((a, b) => b.date.localeCompare(a.date));
+  renderBets();
+}
+
+function renderBets() {
+  const visible = filterBets(accountBets, search.value, gradeFilter.value);
+  empty.hidden = visible.length > 0;
+  empty.textContent = accountBets.length ? 'No bets match these filters.' : 'No bets logged yet.';
+  list.replaceChildren(...visible.map(bet => {
     const item = document.createElement('li');
     const label = document.createElement('label');
     label.textContent = bet.date + ' · ' + bet.market + ' · ' + bet.selection + ' · ' + bet.odds + ' · ' + bet.units + 'u ';
@@ -67,6 +84,9 @@ function clearAccount(message) {
   revision++;
   token = '';
   requestId = undefined;
+  accountBets = [];
+  search.value = '';
+  gradeFilter.value = '';
   list.replaceChildren();
   metricIds.forEach(id => { document.querySelector(id).textContent = ''; });
   empty.hidden = true;
@@ -100,6 +120,8 @@ if (local || await stagingAvailable()) {
   login.elements.token.required = local;
   login.elements.email.required = !local;
   login.elements.password.required = !local;
+  search.addEventListener('input', renderBets);
+  gradeFilter.addEventListener('change', renderBets);
   login.hidden = false;
   status.textContent = local ? 'Enter a test access key from the local preview server.' : 'Sign in with your staging test account.';
   entry.hidden = !/^\d{1,12}$/.test(gameId ?? '') || !date;
