@@ -116,8 +116,9 @@ function renderProfitChart(bets) {
   chart.append(figure);
 }
 
-async function request({ path = '', method = 'GET', data } = {}) {
-  const response = await fetch(local ? '/api/tracker-beta' + path : '/api/tracker-staging' + (path === '/export' ? '?action=export' : ''), {
+async function request({ path = '', method = 'GET', data, action } = {}) {
+  const response = await fetch((local ? '/api/tracker-beta' + path : '/api/tracker-staging') +
+    (action ? '?action=' + action : !local && path === '/export' ? '?action=export' : ''), {
     method,
     headers: { Authorization: 'Bearer ' + token, ...(data ? { 'Content-Type': 'application/json' } : {}) },
     body: data ? JSON.stringify(data) : undefined,
@@ -175,8 +176,62 @@ function renderBets() {
     });
     label.append(select);
     item.append(label);
+    const template = document.querySelector('#tracker-edit-template');
+    if (template) item.append(...betEditor(template, bet));
     return item;
   }));
+}
+
+function betEditor(template, bet) {
+  const form = template.content.firstElementChild.cloneNode(true);
+  const edit = document.createElement('button');
+  edit.type = 'button';
+  edit.className = 'button small outline';
+  edit.textContent = 'Edit bet';
+  edit.setAttribute('aria-label', 'Edit bet: ' + bet.selection);
+  edit.setAttribute('aria-expanded', 'false');
+  const feedback = form.querySelector('[role="status"]');
+  edit.addEventListener('click', () => {
+    for (const field of ['date', 'market', 'selection', 'odds', 'units']) {
+      form.elements[field].value = bet[field];
+    }
+    feedback.textContent = '';
+    form.hidden = false;
+    edit.setAttribute('aria-expanded', 'true');
+    form.elements.selection.focus();
+  });
+  form.querySelector('[data-cancel]').addEventListener('click', () => {
+    form.hidden = true;
+    edit.setAttribute('aria-expanded', 'false');
+    edit.focus();
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submit = event.submitter;
+    if (submit.disabled) return;
+    submit.disabled = true;
+    feedback.textContent = '';
+    const current = revision;
+    const data = Object.fromEntries(new FormData(form));
+    try {
+      await request({ method: 'PATCH', action: 'edit', data: {
+        ...data, id: bet.id, odds: Number(data.odds), units: Number(data.units),
+      } });
+      if (current !== revision) return;
+      await loadBets();
+      if (current === revision) {
+        status.textContent = 'Bet corrections saved.';
+        search.focus();
+      }
+    } catch (error) {
+      if (current !== revision) return;
+      if (error.status === 401 || error.status === 403) clearAccount('Sign in again to open your tracker.');
+      else feedback.textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  return [edit, form];
 }
 
 function clearAccount(message) {
