@@ -10,13 +10,29 @@
   
   <script type="module" src="./my-tracker.mjs"></script>
   <style>
+    body.tracker-page { min-height: 100vh; background: radial-gradient(ellipse at 75% 0%, #19251a, #0a0d0b 55%); color: #eff3eb; }
+    .tracker-shell { max-width: 1100px; padding-block: 28px 64px; }
+    .tracker-nav { display: flex; gap: 14px 22px; align-items: center; flex-wrap: wrap; }
+    .tracker-nav [aria-current] { color: #c0ff59; text-decoration: underline; text-underline-offset: 6px; }
+    .tracker-hero { padding: clamp(20px, 5vw, 48px); border: 1px solid #3a493b; border-radius: 16px;
+      background: linear-gradient(110deg, #101811 35%, #152419db), url('./tfi-banner.webp') center / cover; }
+    .tracker-hero h1 { margin: 0 0 10px; font: 900 clamp(40px, 8vw, 78px)/1 TFIHeavy, Arial, sans-serif; }
+    .tracker-hero p { margin: 0; color: #ced7ca; }
+    #tracker-status:empty { display: none; }
+    #tracker-account:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 16px; align-items: start; margin-top: 18px; }
+    #tracker-account > .tracker-panel { margin: 0; }
+    .tracker-summary { grid-column: 1 / -1; }
+    #tracker-no-match { grid-column: 1; margin: 0; padding: 16px; border: 1px solid #354135; border-radius: 10px; }
+    .tracker-history { min-width: 0; }
+    #tracker-login { max-width: 560px; }
+    @media (max-width: 760px) { #tracker-account:not([hidden]) { grid-template-columns: minmax(0, 1fr); } }
     .tracker-panel { padding: clamp(16px, 3vw, 26px); margin-block: 18px; background: #121913; border: 1px solid #354135; border-radius: 12px; }
     .tracker-panel h2 { margin-top: 0; font: 800 24px/1.2 Arial, sans-serif; }
     .tracker-metrics, .tracker-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
     .tracker-metrics { margin: 0 0 16px; }
-    .tracker-metrics div { border: 1px solid #354135; border-radius: 8px; padding: 12px; }
+     .tracker-metrics div { border: 1px solid #354135; border-top: 2px solid #a5d964; border-radius: 8px; padding: clamp(12px, 2vw, 20px); background: #0c120e; }
     .tracker-metrics dt { color: #c0ccbc; font-size: .85rem; }
-    .tracker-metrics dd { margin: 4px 0 0; font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .tracker-metrics dd { margin: 4px 0 0; font-size: clamp(1.4rem, 3.5vw, 2.25rem); font-weight: 800; font-variant-numeric: tabular-nums; }
     .tracker-fields label, #tracker-login label { display: grid; gap: 6px; min-width: 0; }
     #tracker-entry input, #tracker-entry select, #tracker-login input, #tracker-bets select {
       color: #f1f5ed; background: #0b100c; border: 1px solid #576950; border-radius: 6px;
@@ -30,10 +46,10 @@
     #tracker-bets label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
   </style>
 </head>
-<body>
+<body class="tracker-page">
   <a class="skip" href="#main">Skip to content</a>
   <header class="wrap" style="padding-block: 20px; border-bottom: 1px solid #354135">
-    <nav aria-label="TFI navigation" style="display: flex; flex-wrap: wrap; gap: 12px 22px">
+    <nav class="tracker-nav" aria-label="TFI navigation">
       <a href="./">The Favorite Index</a>
       <a href="./scores.html">Live Scores</a>
       <a href="./research.html">Analytics</a>
@@ -41,11 +57,14 @@
       <a href="./#results">TFI Record</a>
     </nav>
   </header>
-  <main id="main" class="wrap" style="padding-block: 32px; max-width: 920px" tabindex="-1">
-    <h1>My Tracker</h1>
-    <p>Private NFL tracker beta for approved test accounts.</p>
+  <main id="main" class="wrap tracker-shell" tabindex="-1">
+    <section class="tracker-hero" aria-labelledby="tracker-title">
+      <h1 id="tracker-title">My Tracker</h1>
+      <p>Log NFL bets privately and track your results in units.</p>
+    </section>
     <p id="tracker-status" role="status">Test access is available in the local preview.</p>
     <form id="tracker-login" class="tracker-panel" hidden>
+      <h2>Sign in to the tracker beta</h2>
       <div id="tracker-local-fields"><label>Test access key <input name="token" type="password" autocomplete="off"></label></div>
       <div id="tracker-hosted-fields" hidden>
         <label>Test email <input name="email" type="email" autocomplete="username"></label>
@@ -53,8 +72,8 @@
       </div>
       <button class="button small" type="submit">Open tracker</button>
     </form>
-    <section id="tracker-account" hidden>
-      <div class="tracker-panel">
+    <section id="tracker-account" aria-label="My tracker dashboard" hidden>
+      <div class="tracker-panel tracker-summary">
         <dl class="tracker-metrics">
           <div><dt>Record (W–L–P)</dt><dd id="tracker-record"></dd></div>
           <div><dt>Net profit</dt><dd id="tracker-net"></dd></div>
@@ -77,9 +96,11 @@
         <button class="button small" type="submit">Log bet</button>
       </form>
       <p id="tracker-no-match">To log a bet, <a href="./scores.html?sport=nfl">choose an NFL game</a> and open matchup research.</p>
-      <h2>My bets</h2>
-      <p id="tracker-empty" hidden>No bets logged yet.</p>
-      <ul id="tracker-bets"></ul>
+      <section class="tracker-panel tracker-history" aria-labelledby="tracker-history-title">
+        <h2 id="tracker-history-title">My bets</h2>
+        <p id="tracker-empty" hidden>No bets logged yet.</p>
+        <ul id="tracker-bets"></ul>
+      </section>
     </section>
   </main>
 </body>
