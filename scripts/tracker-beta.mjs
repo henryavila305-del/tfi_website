@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { summary, csvText } from '../tracker-reporting.mjs';
+import { summary, csvText, betDetails } from '../tracker-reporting.mjs';
 
 const grades = new Set(['pending', 'win', 'loss', 'push']);
-const markets = new Set(['Moneyline', 'Spread', 'Total', 'Player prop']);
 
 async function readBody(req) {
   if (req.headers['content-type'] !== 'application/json') throw Error('Expected JSON.');
@@ -44,20 +43,23 @@ export function createTrackerBeta(accounts) {
     if (req.method === 'PATCH') {
       const bet = [...ledger.values()].find(item => item.id === input.id);
       if (!bet) return json(404, { error: 'Bet not found.' });
+      if (new URL(req.url, 'http://localhost').searchParams.get('action') === 'edit') {
+        const details = betDetails(input);
+        if (!details) return json(400, { error: 'Invalid bet details.' });
+        Object.assign(bet, details);
+        return json(200, bet);
+      }
       if (!grades.has(input.status)) return json(400, { error: 'Invalid grade.' });
       bet.status = input.status;
       return json(200, bet);
     }
-    const { gameId, date, market, odds, units, requestId } = input;
-    const selection = typeof input.selection === 'string' ? input.selection.trim() : '';
-    if (!/^\d{1,12}$/.test(gameId ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') ||
-        !(new Date(date + 'T00:00:00Z').toJSON() ?? '').startsWith(date) ||
-        !markets.has(market) || !selection || selection.length > 120 ||
-        !Number.isInteger(odds) || Math.abs(odds) < 100 || Math.abs(odds) > 100000 ||
-        !Number.isFinite(units) || units <= 0 || units > 10000 ||
+    const { gameId, requestId } = input;
+    const details = betDetails(input);
+    if (!/^\d{1,12}$/.test(gameId ?? '') || !details ||
         typeof requestId !== 'string' || !/^[\w-]{16,64}$/.test(requestId)) {
       return json(400, { error: 'Enter a valid NFL matchup, selection, American odds, and stake.' });
     }
+    const { date, market, selection, odds, units } = details;
     const existing = ledger.get(requestId);
     if (existing) {
       const same = Object.entries({ gameId, date, market, selection, odds, units }).every(([key, value]) => existing[key] === value);

@@ -9,11 +9,55 @@
   <link rel="stylesheet" href="./styles.css">
   
   <script type="module" src="./my-tracker.mjs"></script>
+  <style>
+    body.tracker-page { min-height: 100vh; background: radial-gradient(ellipse at 75% 0%, #19251a, #0a0d0b 55%); color: #eff3eb; }
+    .tracker-shell { max-width: 1100px; padding-block: 28px 64px; }
+    .tracker-nav { display: flex; gap: 14px 22px; align-items: center; flex-wrap: wrap; }
+    .tracker-nav [aria-current] { color: #c0ff59; text-decoration: underline; text-underline-offset: 6px; }
+    .tracker-hero { padding: clamp(20px, 5vw, 48px); border: 1px solid #3a493b; border-radius: 16px;
+      background: linear-gradient(110deg, #101811 35%, #152419db), url('./tfi-banner.webp') center / cover; }
+    .tracker-hero h1 { margin: 0 0 10px; font: 900 clamp(40px, 8vw, 78px)/1 TFIHeavy, Arial, sans-serif; }
+    .tracker-hero p { margin: 0; color: #ced7ca; }
+    #tracker-status:empty { display: none; }
+    #tracker-account:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 16px; align-items: start; margin-top: 18px; }
+    #tracker-account > .tracker-panel { margin: 0; }
+    .tracker-summary, .tracker-chart, .tracker-markets { grid-column: 1 / -1; }
+    .tracker-chart svg { display: block; width: 100%; max-height: 250px; }
+    .tracker-chart p { color: #c0ccbc; }
+    .tracker-chart figcaption { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: #c0ccbc; }
+    .tracker-chart figure { margin: 0; }
+    .tracker-markets table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .tracker-markets th, .tracker-markets td { padding: 10px 6px; border-bottom: 1px solid #354135; text-align: right; }
+    .tracker-markets th:first-child { text-align: left; }
+    @media (max-width: 480px) { .tracker-markets table { font-size: .82rem; } }
+    #tracker-no-match { grid-column: 1; margin: 0; padding: 16px; border: 1px solid #354135; border-radius: 10px; }
+    .tracker-history { min-width: 0; }
+    #tracker-login { max-width: 560px; }
+    @media (max-width: 760px) { #tracker-account:not([hidden]) { grid-template-columns: minmax(0, 1fr); } }
+    .tracker-panel { padding: clamp(16px, 3vw, 26px); margin-block: 18px; background: #121913; border: 1px solid #354135; border-radius: 12px; }
+    .tracker-panel h2 { margin-top: 0; font: 800 24px/1.2 Arial, sans-serif; }
+    .tracker-metrics, .tracker-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+    .tracker-metrics { margin: 0 0 16px; }
+     .tracker-metrics div { border: 1px solid #354135; border-top: 2px solid #a5d964; border-radius: 8px; padding: clamp(12px, 2vw, 20px); background: #0c120e; }
+    .tracker-metrics dt { color: #c0ccbc; font-size: .85rem; }
+    .tracker-metrics dd { margin: 4px 0 0; font-size: clamp(1.4rem, 3.5vw, 2.25rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .tracker-fields label, #tracker-login label { display: grid; gap: 6px; min-width: 0; }
+    #tracker-entry input, #tracker-entry select, #tracker-login input, #tracker-bets select, .tracker-filters input, .tracker-filters select, .tracker-edit input, .tracker-edit select, #tracker-performance-range {
+      color: #f1f5ed; background: #0b100c; border: 1px solid #576950; border-radius: 6px;
+      min-height: 44px; padding: 7px 10px; font: inherit;
+    }
+    #tracker-login label { margin-bottom: 12px; max-width: 420px; }
+    .tracker-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    #tracker-entry button { margin-top: 14px; }
+    #tracker-bets { list-style: none; padding: 0; }
+    #tracker-bets li { padding: 10px 0; border-bottom: 1px solid #354135; }
+    #tracker-bets label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+  </style>
 </head>
-<body>
+<body class="tracker-page">
   <a class="skip" href="#main">Skip to content</a>
   <header class="wrap" style="padding-block: 20px; border-bottom: 1px solid #354135">
-    <nav aria-label="TFI navigation" style="display: flex; flex-wrap: wrap; gap: 12px 22px">
+    <nav class="tracker-nav" aria-label="TFI navigation">
       <a href="./">The Favorite Index</a>
       <a href="./scores.html">Live Scores</a>
       <a href="./research.html">Analytics</a>
@@ -21,29 +65,93 @@
       <a href="./#results">TFI Record</a>
     </nav>
   </header>
-  <main id="main" class="wrap" style="padding-block: 32px; max-width: 920px" tabindex="-1">
-    <h1>My Tracker</h1>
-    <p>Local beta. Test bets are cleared when the preview server restarts.</p>
+  <main id="main" class="wrap tracker-shell" tabindex="-1">
+    <section class="tracker-hero" aria-labelledby="tracker-title">
+      <h1 id="tracker-title">My Tracker</h1>
+      <p>Log NFL bets privately and track your results in units.</p>
+    </section>
     <p id="tracker-status" role="status">Test access is available in the local preview.</p>
-    <form id="tracker-login" hidden>
-      <label>Test access key <input name="token" type="password" required autocomplete="off"></label>
+    <form id="tracker-login" class="tracker-panel" hidden>
+      <h2>Sign in to the tracker beta</h2>
+      <div id="tracker-local-fields"><label>Test access key <input name="token" type="password" autocomplete="off"></label></div>
+      <div id="tracker-hosted-fields" hidden>
+        <label>Test email <input name="email" type="email" autocomplete="username"></label>
+        <label>Test password <input name="password" type="password" autocomplete="current-password"></label>
+      </div>
       <button class="button small" type="submit">Open tracker</button>
     </form>
-    <section id="tracker-account" hidden>
-      <p id="tracker-report"></p>
-      <button class="button small outline" id="tracker-export" type="button">Export CSV</button>
-      <button class="button small outline" id="tracker-signout" type="button">Close tracker</button>
-      <form id="tracker-entry" hidden style="margin-block: 20px">
+    <section id="tracker-account" aria-label="My tracker dashboard" hidden>
+      <div class="tracker-panel tracker-summary">
+        <div class="tracker-fields">
+          <label>Performance date range
+            <select id="tracker-performance-range">
+              <option value="0">All Time</option>
+              <option value="7">Last 7 Days</option>
+              <option value="30">Last 30 Days</option>
+            </select>
+          </label>
+        </div>
+        <p>Based on game dates in Central Time.</p>
+        <dl class="tracker-metrics">
+          <div><dt>Record (W–L–P)</dt><dd id="tracker-record"></dd></div>
+          <div><dt>Net profit</dt><dd id="tracker-net"></dd></div>
+          <div><dt>ROI</dt><dd id="tracker-roi"></dd></div>
+        </dl>
+        <div class="tracker-actions">
+          <button class="button small outline" id="tracker-export" type="button">Export CSV</button>
+          <button class="button small outline" id="tracker-signout" type="button">Sign out</button>
+        </div>
+      </div>
+      <form id="tracker-entry" class="tracker-panel" hidden>
+        <h2>Log a bet</h2>
         <p id="tracker-matchup"></p>
+        <div class="tracker-fields">
         <label>Market <select name="market"><option>Moneyline</option><option>Spread</option><option>Total</option><option>Player prop</option></select></label>
         <label>Selection <input name="selection" required maxlength="120"></label>
         <label>American odds <input name="odds" type="number" step="1" required></label>
         <label>Stake in units <input name="units" type="number" min="0.01" max="10000" step="0.01" required></label>
+        </div>
         <button class="button small" type="submit">Log bet</button>
       </form>
       <p id="tracker-no-match">To log a bet, <a href="./scores.html?sport=nfl">choose an NFL game</a> and open matchup research.</p>
-      <h2>My bets</h2>
-      <ul id="tracker-bets"></ul>
+      <section class="tracker-panel tracker-chart" aria-labelledby="tracker-chart-title">
+        <h2 id="tracker-chart-title">Cumulative net profit</h2>
+        <p>Settled bets by game date · units</p>
+        <div id="tracker-profit-chart"></div>
+      </section>
+      <section class="tracker-panel tracker-markets" aria-labelledby="tracker-markets-title">
+        <h2 id="tracker-markets-title">Performance by market</h2>
+        <table>
+          <thead><tr><th scope="col">Market</th><th scope="col">W–L–P</th><th scope="col">Net</th><th scope="col">ROI</th></tr></thead>
+          <tbody id="tracker-market-results"></tbody>
+        </table>
+      </section>
+      <section class="tracker-panel tracker-history" aria-labelledby="tracker-history-title">
+        <h2 id="tracker-history-title">My bets</h2>
+        <div class="tracker-fields tracker-filters">
+          <label>Search bets <input id="tracker-search" type="search" maxlength="120" placeholder="Team, player, or market"></label>
+          <label>Grade <select id="tracker-grade-filter">
+            <option value="">All grades</option><option value="pending">Pending</option><option value="win">Win</option>
+            <option value="loss">Loss</option><option value="push">Push</option>
+          </select></label>
+        </div>
+        <p id="tracker-empty" hidden>No bets logged yet.</p>
+        <ul id="tracker-bets"></ul>
+        <template id="tracker-edit-template">
+          <form class="tracker-edit" hidden>
+            <div class="tracker-fields">
+              <label>Game date (CT) <input name="date" type="date" required></label>
+              <label>Market <select name="market"><option>Moneyline</option><option>Spread</option><option>Total</option><option>Player prop</option></select></label>
+              <label>Selection <input name="selection" required maxlength="120"></label>
+              <label>American odds <input name="odds" type="number" step="1" required></label>
+              <label>Stake in units <input name="units" type="number" min="0.01" max="10000" step="0.01" required></label>
+            </div>
+            <button class="button small" type="submit">Save changes</button>
+            <button class="button small outline" type="button" data-cancel>Cancel</button>
+            <p role="status"></p>
+          </form>
+        </template>
+      </section>
     </section>
   </main>
 </body>
