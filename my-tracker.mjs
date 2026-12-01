@@ -9,6 +9,9 @@ const local = location.hostname === '127.0.0.1';
 let token = '';
 let revision = 0;
 let requestId;
+let loadVersion = 0;
+const metricIds = ['#tracker-record', '#tracker-net', '#tracker-roi'];
+const empty = document.querySelector('#tracker-empty');
 
 async function request({ path = '', method = 'GET', data } = {}) {
   const response = await fetch(local ? '/api/tracker-beta' + path : '/api/tracker-staging' + (path === '/export' ? '?action=export' : ''), {
@@ -17,19 +20,27 @@ async function request({ path = '', method = 'GET', data } = {}) {
     body: data ? JSON.stringify(data) : undefined,
     cache: 'no-store',
   });
-  if (!response.ok) throw Error((await response.json()).error);
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    const error = Error(data.error || 'The tracker request failed. Try again.');
+    error.status = response.status;
+    throw error;
+  }
   return path === '/export' ? response.blob() : response.json();
 }
 
 async function loadBets() {
   const current = revision;
-  const { owner, bets, performance } = await request();
-  if (current !== revision) return;
+  const version = ++loadVersion;
+  const { bets, performance } = await request();
+  if (current !== revision || version !== loadVersion) return;
   account.hidden = false;
   login.hidden = true;
   const { net, roi, wins, losses, pushes } = performance;
-  document.querySelector('#tracker-report').textContent = owner + ' · ' + wins + '–' + losses + '–' + pushes +
-    ' · Net ' + net.toFixed(2) + 'u · ROI ' + (roi === null ? '—' : roi.toFixed(2) + '%');
+  const metrics = [wins + '–' + losses + '–' + pushes, net.toFixed(2) + 'u', roi === null ? '—' : roi.toFixed(2) + '%'];
+  metricIds.forEach((id, index) => { document.querySelector(id).textContent = metrics[index]; });
+  empty.hidden = bets.length > 0;
+  bets.sort((a, b) => b.date.localeCompare(a.date));
   list.replaceChildren(...bets.map(bet => {
     const item = document.createElement('li');
     const label = document.createElement('label');
@@ -39,9 +50,10 @@ async function loadBets() {
     select.value = bet.status;
     select.addEventListener('change', async () => {
       select.disabled = true;
+      const current = revision;
       await run(async () => {
         await request({ method: 'PATCH', data: { id: bet.id, status: select.value } });
-        await loadBets();
+        if (current === revision) await loadBets();
       });
       if (select.isConnected) { select.value = bet.status; select.disabled = false; }
     });
@@ -51,10 +63,27 @@ async function loadBets() {
   }));
 }
 
+function clearAccount(message) {
+  revision++;
+  token = '';
+  requestId = undefined;
+  list.replaceChildren();
+  metricIds.forEach(id => { document.querySelector(id).textContent = ''; });
+  empty.hidden = true;
+  entry.reset();
+  account.hidden = true;
+  login.hidden = false;
+  status.textContent = message;
+}
+
 async function run(action) {
   const current = revision;
   status.textContent = '';
-  try { await action(); } catch (error) { if (current === revision) status.textContent = error.message; }
+  try { await action(); } catch (error) {
+    if (current !== revision) return;
+    if (error.status === 401 || error.status === 403) clearAccount('Sign in again to open your tracker.');
+    else status.textContent = error.message;
+  }
 }
 
 async function stagingAvailable() {
@@ -101,15 +130,8 @@ if (local || await stagingAvailable()) {
     submit.disabled = false;
   });
   document.querySelector('#tracker-signout').addEventListener('click', () => {
-    revision++;
-    token = '';
-    requestId = undefined;
-    list.replaceChildren();
-    document.querySelector('#tracker-report').textContent = '';
-    entry.reset();
-    account.hidden = true;
-    login.hidden = false;
-    status.textContent = 'Tracker closed.';
+    clearAccount('Signed out.');
+    (local ? login.elements.token : login.elements.email).focus();
   });
   entry.addEventListener('input', () => { requestId = undefined; });
   entry.addEventListener('submit', async event => {
