@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NFL matchup research from The Favorite Index.">
+  <title>Analytics | The Favorite Index</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./research.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap" style="padding-block: 20px; border-bottom: 1px solid #354135">
+    <nav aria-label="TFI navigation" style="display: flex; flex-wrap: wrap; gap: 12px 22px">
+      <a href="./">The Favorite Index</a>
+      <a href="./scores.html">Live Scores</a>
+      <a href="./research.html" aria-current="page">Analytics</a>
+      <a href="./my-tracker.html">My Tracker</a>
+      <a href="./#results">TFI Record</a>
+    </nav>
+  </header>
+  <main id="main" class="wrap" style="padding-block: 32px; max-width: 920px" tabindex="-1">
+    <h1>NFL Matchup Research</h1>
+    <p id="matchup-status" role="status">Open a game from Live Scores to see its matchup details.</p>
+    <section id="matchup" aria-labelledby="matchup-title" hidden>
+      <h2 id="matchup-title"></h2>
+      <p id="matchup-details"></p>
+      <p id="matchup-score" hidden></p>
+      <p id="matchup-records" hidden></p>
+      <p id="matchup-source" class="scoreboard-meta"></p>
+    </section>
+    <p><a class="button small outline" href="./scores.html?sport=nfl">Open NFL Live Scores</a></p>
+  </main>
+</body>
+</html>

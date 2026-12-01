@@ -67,6 +67,7 @@ let gameDialog;
 let gameDialogBody;
 let gameDialogStatus;
 let gameBoxScore;
+let gameResearch;
 let oddsToggle;
 let oddsPanel;
 let oddsGame;
@@ -319,6 +320,15 @@ function footballBoxScoreUrl(sport, gameId) {
 }
 
 function showGame(match, increases) {
+  const canResearch = !tablet && match?.sport === 'NFL' && /^\d{1,12}$/.test(String(match.game.id));
+  if (gameResearch) {
+    gameResearch.hidden = !canResearch;
+    gameResearch.style.display = canResearch ? '' : 'none';
+    if (canResearch) {
+      const params = new URLSearchParams({ gameId: match.game.id, date: centralDate(new Date(match.game.date)) });
+      gameResearch.href = './research.html?' + params;
+    } else gameResearch.removeAttribute('href');
+  }
   const teams = match?.game.competitions[0]?.competitors;
   const home = teams?.find(team => team.homeAway === 'home')?.team?.displayName;
   const away = teams?.find(team => team.homeAway === 'away')?.team?.displayName;
@@ -397,6 +407,11 @@ function openGame(id, match, increases) {
     gameBoxScore.rel = 'noopener noreferrer';
     gameBoxScore.style.minHeight = '48px';
     actions.append(close, gameBoxScore);
+    if (!tablet) {
+      gameResearch = element('a', 'Research matchup', 'button small outline');
+      gameResearch.style.minHeight = '48px';
+      actions.append(gameResearch);
+    }
     if (tablet) actions.append(resetForNextGuest());
     playerStats = element('details');
     playerStats.style.maxWidth = '1200px';
