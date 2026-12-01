@@ -5,12 +5,13 @@ const entry = document.querySelector('#tracker-entry');
 const list = document.querySelector('#tracker-bets');
 const query = new URLSearchParams(location.search);
 const gameId = query.get('gameId'), date = query.get('date');
+const local = location.hostname === '127.0.0.1';
 let token = '';
 let revision = 0;
 let requestId;
 
 async function request({ path = '', method = 'GET', data } = {}) {
-  const response = await fetch('/api/tracker-beta' + path, {
+  const response = await fetch(local ? '/api/tracker-beta' + path : '/api/tracker-staging' + (path === '/export' ? '?action=export' : ''), {
     method,
     headers: { Authorization: 'Bearer ' + token, ...(data ? { 'Content-Type': 'application/json' } : {}) },
     body: data ? JSON.stringify(data) : undefined,
@@ -56,18 +57,48 @@ async function run(action) {
   try { await action(); } catch (error) { if (current === revision) status.textContent = error.message; }
 }
 
-if (location.hostname === '127.0.0.1') {
+async function stagingAvailable() {
+  try {
+    return (await fetch('/api/tracker-staging', { cache: 'no-store' })).status === 401;
+  } catch {
+    return false;
+  }
+}
+
+if (local || await stagingAvailable()) {
+  document.querySelector('#tracker-local-fields').hidden = !local;
+  document.querySelector('#tracker-hosted-fields').hidden = local;
+  login.elements.token.required = local;
+  login.elements.email.required = !local;
+  login.elements.password.required = !local;
   login.hidden = false;
-  status.textContent = 'Enter a test access key from the local preview server.';
+  status.textContent = local ? 'Enter a test access key from the local preview server.' : 'Sign in with your staging test account.';
   entry.hidden = !/^\d{1,12}$/.test(gameId ?? '') || !date;
   document.querySelector('#tracker-no-match').hidden = !entry.hidden;
   document.querySelector('#tracker-matchup').textContent = (query.get('matchup') || 'NFL game ' + gameId).slice(0, 160);
   login.addEventListener('submit', async event => {
     event.preventDefault();
     revision++;
-    token = new FormData(login).get('token').trim();
+    const current = revision;
+    const submit = event.submitter;
+    submit.disabled = true;
+    const fields = new FormData(login);
     login.reset();
-    await run(loadBets);
+    await run(async () => {
+      if (local) token = fields.get('token').trim();
+      else {
+        const response = await fetch('/api/tracker-staging?action=login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: fields.get('email'), password: fields.get('password') }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error);
+        if (current !== revision) return;
+        token = data.token;
+      }
+      await loadBets();
+    });
+    submit.disabled = false;
   });
   document.querySelector('#tracker-signout').addEventListener('click', () => {
     revision++;
@@ -110,4 +141,6 @@ if (location.hostname === '127.0.0.1') {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }));
+} else {
+  status.textContent = 'Hosted tracker test access is closed.';
 }

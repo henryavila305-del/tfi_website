@@ -23,10 +23,14 @@
   </header>
   <main id="main" class="wrap" style="padding-block: 32px; max-width: 920px" tabindex="-1">
     <h1>My Tracker</h1>
-    <p>Local beta. Test bets are cleared when the preview server restarts.</p>
+    <p>Private NFL tracker beta for approved test accounts.</p>
     <p id="tracker-status" role="status">Test access is available in the local preview.</p>
     <form id="tracker-login" hidden>
-      <label>Test access key <input name="token" type="password" required autocomplete="off"></label>
+      <div id="tracker-local-fields"><label>Test access key <input name="token" type="password" autocomplete="off"></label></div>
+      <div id="tracker-hosted-fields" hidden>
+        <label>Test email <input name="email" type="email" autocomplete="username"></label>
+        <label>Test password <input name="password" type="password" autocomplete="current-password"></label>
+      </div>
       <button class="button small" type="submit">Open tracker</button>
     </form>
     <section id="tracker-account" hidden>
