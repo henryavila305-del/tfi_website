@@ -42,7 +42,7 @@
     .tracker-metrics dt { color: #c0ccbc; font-size: .85rem; }
     .tracker-metrics dd { margin: 4px 0 0; font-size: clamp(1.4rem, 3.5vw, 2.25rem); font-weight: 800; font-variant-numeric: tabular-nums; }
     .tracker-fields label, #tracker-login label { display: grid; gap: 6px; min-width: 0; }
-    #tracker-entry input, #tracker-entry select, #tracker-login input, #tracker-bets select, .tracker-filters input, .tracker-filters select, .tracker-edit input, .tracker-edit select, #tracker-performance-range {
+    #tracker-entry input, #tracker-entry select, #tracker-login input, #tracker-bets select, .tracker-filters input, .tracker-filters select, #tracker-account-help input, .tracker-edit input, .tracker-edit select, #tracker-performance-range {
       color: #f1f5ed; background: #0b100c; border: 1px solid #576950; border-radius: 6px;
       min-height: 44px; padding: 7px 10px; font: inherit;
     }
@@ -80,6 +80,38 @@
       </div>
       <button class="button small" type="submit">Open tracker</button>
     </form>
+    <section id="tracker-account-help" class="tracker-panel" aria-label="Account help" hidden>
+      <details>
+        <summary>Create a free account</summary>
+        <form data-action="signup">
+          <div class="tracker-fields"><label>Email <input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+            <label>Password <input name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label></div>
+          <button class="button small outline" type="submit">Email verification code</button>
+          <p role="status"></p>
+        </form>
+        <form data-action="confirm">
+          <div class="tracker-fields"><label>Email <input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+            <label>Email code <input name="token" type="text" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" autocomplete="one-time-code" required></label></div>
+          <button class="button small outline" type="submit">Verify email</button>
+          <p role="status"></p>
+        </form>
+      </details>
+      <details>
+        <summary>Reset your password</summary>
+        <form data-action="recover">
+          <div class="tracker-fields"><label>Email <input name="email" type="email" maxlength="254" autocomplete="email" required></label></div>
+          <button class="button small outline" type="submit">Email reset code</button>
+          <p role="status"></p>
+        </form>
+        <form data-action="reset">
+          <div class="tracker-fields"><label>Email <input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+            <label>Email code <input name="token" type="text" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" autocomplete="one-time-code" required></label>
+            <label>Password <input name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label></div>
+          <button class="button small outline" type="submit">Save new password</button>
+          <p role="status"></p>
+        </form>
+      </details>
+    </section>
     <section id="tracker-account" aria-label="My tracker dashboard" hidden>
       <div class="tracker-panel tracker-summary">
         <div class="tracker-fields">
