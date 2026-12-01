@@ -21,11 +21,15 @@
     #tracker-status:empty { display: none; }
     #tracker-account:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 16px; align-items: start; margin-top: 18px; }
     #tracker-account > .tracker-panel { margin: 0; }
-    .tracker-summary, .tracker-chart { grid-column: 1 / -1; }
+    .tracker-summary, .tracker-chart, .tracker-markets { grid-column: 1 / -1; }
     .tracker-chart svg { display: block; width: 100%; max-height: 250px; }
     .tracker-chart p { color: #c0ccbc; }
     .tracker-chart figcaption { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: #c0ccbc; }
     .tracker-chart figure { margin: 0; }
+    .tracker-markets table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .tracker-markets th, .tracker-markets td { padding: 10px 6px; border-bottom: 1px solid #354135; text-align: right; }
+    .tracker-markets th:first-child { text-align: left; }
+    @media (max-width: 480px) { .tracker-markets table { font-size: .82rem; } }
     #tracker-no-match { grid-column: 1; margin: 0; padding: 16px; border: 1px solid #354135; border-radius: 10px; }
     .tracker-history { min-width: 0; }
     #tracker-login { max-width: 560px; }
@@ -104,6 +108,13 @@
         <h2 id="tracker-chart-title">Cumulative net profit</h2>
         <p>Settled bets by game date · units</p>
         <div id="tracker-profit-chart"></div>
+      </section>
+      <section class="tracker-panel tracker-markets" aria-labelledby="tracker-markets-title">
+        <h2 id="tracker-markets-title">Performance by market</h2>
+        <table>
+          <thead><tr><th scope="col">Market</th><th scope="col">W–L–P</th><th scope="col">Net</th><th scope="col">ROI</th></tr></thead>
+          <tbody id="tracker-market-results"></tbody>
+        </table>
       </section>
       <section class="tracker-panel tracker-history" aria-labelledby="tracker-history-title">
         <h2 id="tracker-history-title">My bets</h2>
