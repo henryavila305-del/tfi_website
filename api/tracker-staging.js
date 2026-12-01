@@ -1,6 +1,5 @@
-import { summary, csvText } from '../tracker-reporting.mjs';
+import { summary, csvText, betDetails } from '../tracker-reporting.mjs';
 
-const supportedMarkets = new Set(['Moneyline', 'Spread', 'Total', 'Player prop']);
 const grades = new Set(['pending', 'win', 'loss', 'push']);
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const fields = 'id,game_id,game_date,market,selection,odds,units,status';
@@ -62,21 +61,26 @@ export default async function handler(req, res) {
       return send(200, { owner: 'Staging tester', bets, performance: summary(bets) });
     }
     if (req.method === 'PATCH') {
-      if (typeof body?.id !== 'string' || !uuid.test(body.id) || !grades.has(body.status)) return send(400, { error: 'Invalid grade.' });
+      const editing = req.query.action === 'edit';
+      const details = editing && betDetails(body);
+      if (typeof body?.id !== 'string' || !uuid.test(body.id) ||
+          (editing ? !details : !grades.has(body.status))) {
+        return send(400, { error: editing ? 'Invalid bet details.' : 'Invalid grade.' });
+      }
+      const { date, ...changes } = details || {};
+      const patch = editing ? { ...changes, game_date: date } : { status: body.status };
       const [code, rows] = await request(table + '?' + scoped + '&id=eq.' + body.id,
-        { token, method: 'PATCH', body: { status: body.status }, prefer: 'return=representation' });
-      if (code !== 200) throw Error('Grade failed');
+        { token, method: 'PATCH', body: patch, prefer: 'return=representation' });
+      if (code !== 200) throw Error('Bet update failed');
       return rows.length ? send(200, unpack(rows[0])) : send(404, { error: 'Bet not found.' });
     }
     if (req.method !== 'POST') return send(405, { error: 'Method not allowed.' });
-    const { gameId, date, market, odds, units, requestId } = body ?? {};
-    const selection = typeof body?.selection === 'string' ? body.selection.trim() : '';
-    if (typeof gameId !== 'string' || !/^\d{1,12}$/.test(gameId) || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') ||
-        !(new Date(date + 'T00:00:00Z').toJSON() ?? '').startsWith(date) || !supportedMarkets.has(market) ||
-        !selection || selection.length > 120 || !Number.isInteger(odds) || Math.abs(odds) < 100 ||
-        Math.abs(odds) > 100000 || !Number.isFinite(units) || units <= 0 || units > 10000 ||
+    const { gameId, requestId } = body ?? {};
+    const details = betDetails(body);
+    if (typeof gameId !== 'string' || !/^\d{1,12}$/.test(gameId) || !details ||
         typeof requestId !== 'string' || !uuid.test(requestId)) return send(400, { error: 'Invalid bet.' });
-    const row = { request_id: requestId, game_id: gameId, game_date: date, market, selection, odds, units };
+    const { date, ...changes } = details;
+    const row = { request_id: requestId, game_id: gameId, game_date: date, ...changes };
     const [code, created] = await request(table + '?select=' + fields, { token, method: 'POST', body: row, prefer: 'return=representation' });
     if (code === 201) return send(201, unpack(created[0]));
     if (code !== 409) throw Error('Insert failed');
