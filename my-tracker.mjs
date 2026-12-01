@@ -2,6 +2,8 @@ import { summary, validProfit } from './tracker-reporting.mjs';
 
 const status = document.querySelector('#tracker-status');
 const login = document.querySelector('#tracker-login');
+const accountHelp = document.querySelector('#tracker-account-help');
+let freeAccounts = false;
 const account = document.querySelector('#tracker-account');
 const entry = document.querySelector('#tracker-entry');
 const list = document.querySelector('#tracker-bets');
@@ -140,6 +142,10 @@ async function loadBets() {
   if (current !== revision || version !== loadVersion) return;
   account.hidden = false;
   login.hidden = true;
+  if (accountHelp) {
+    accountHelp.hidden = true;
+    accountHelp.querySelectorAll('form').forEach(form => form.reset());
+  }
   accountBets = bets.sort((a, b) => b.date.localeCompare(a.date));
   renderBets();
   renderPerformance();
@@ -250,6 +256,7 @@ function clearAccount(message) {
   entry.reset();
   account.hidden = true;
   login.hidden = false;
+  if (accountHelp) accountHelp.hidden = !freeAccounts;
   status.textContent = message;
 }
 
@@ -272,6 +279,53 @@ async function stagingAvailable() {
 }
 
 if (local || await stagingAvailable()) {
+  if (!local && accountHelp) {
+    try {
+      const response = await fetch('/api/tracker-staging?action=capabilities', { cache: 'no-store' });
+      freeAccounts = response.ok && (await response.json()).freeAccounts === true;
+    } catch {
+      freeAccounts = false;
+    }
+    accountHelp.hidden = !freeAccounts;
+    if (freeAccounts) {
+      for (const field of ['email', 'password']) {
+        login.elements[field].labels[0].firstChild.textContent = field === 'email' ? 'Email ' : 'Password ';
+      }
+      accountHelp.addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = event.target;
+        const button = event.submitter;
+        const feedback = form.querySelector('[role="status"]');
+        const action = form.dataset.action;
+        const data = Object.fromEntries(new FormData(form));
+        button.disabled = true;
+        feedback.textContent = '';
+        try {
+          const response = await fetch('/api/tracker-staging?action=' + action, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+          });
+          const result = await response.json();
+          if (!response.ok) throw Error(result.error || 'Try again.');
+          const next = form.nextElementSibling;
+          if (next?.tagName === 'FORM') {
+            next.elements.email.value = data.email;
+            next.elements.token.focus();
+          } else {
+            login.elements.email.value = data.email;
+            login.elements.password.focus();
+          }
+          feedback.textContent = action === 'confirm' ? 'Email verified. You can now sign in.'
+            : action === 'reset' ? 'Password changed. Sign in with your new password.'
+            : 'If this email can receive an account code, check your inbox.';
+          form.reset();
+        } catch (error) {
+          feedback.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
+  }
   document.querySelector('#tracker-local-fields').hidden = !local;
   document.querySelector('#tracker-hosted-fields').hidden = local;
   login.elements.token.required = local;
@@ -281,7 +335,7 @@ if (local || await stagingAvailable()) {
   gradeFilter.addEventListener('change', renderBets);
   performanceRange?.addEventListener('change', renderPerformance);
   login.hidden = false;
-  status.textContent = local ? 'Enter a test access key from the local preview server.' : 'Sign in with your staging test account.';
+  status.textContent = local ? 'Enter a test access key from the local preview server.' : freeAccounts ? 'Sign in or create a free account.' : 'Sign in with your staging test account.';
   entry.hidden = !/^\d{1,12}$/.test(gameId ?? '') || !date;
   document.querySelector('#tracker-no-match').hidden = !entry.hidden;
   document.querySelector('#tracker-matchup').textContent = (query.get('matchup') || 'NFL game ' + gameId).slice(0, 160);
