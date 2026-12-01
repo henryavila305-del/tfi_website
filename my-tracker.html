@@ -34,7 +34,7 @@
     .tracker-metrics dt { color: #c0ccbc; font-size: .85rem; }
     .tracker-metrics dd { margin: 4px 0 0; font-size: clamp(1.4rem, 3.5vw, 2.25rem); font-weight: 800; font-variant-numeric: tabular-nums; }
     .tracker-fields label, #tracker-login label { display: grid; gap: 6px; min-width: 0; }
-    #tracker-entry input, #tracker-entry select, #tracker-login input, #tracker-bets select {
+    #tracker-entry input, #tracker-entry select, #tracker-login input, #tracker-bets select, .tracker-filters input, .tracker-filters select {
       color: #f1f5ed; background: #0b100c; border: 1px solid #576950; border-radius: 6px;
       min-height: 44px; padding: 7px 10px; font: inherit;
     }
@@ -98,6 +98,13 @@
       <p id="tracker-no-match">To log a bet, <a href="./scores.html?sport=nfl">choose an NFL game</a> and open matchup research.</p>
       <section class="tracker-panel tracker-history" aria-labelledby="tracker-history-title">
         <h2 id="tracker-history-title">My bets</h2>
+        <div class="tracker-fields tracker-filters">
+          <label>Search bets <input id="tracker-search" type="search" maxlength="120" placeholder="Team, player, or market"></label>
+          <label>Grade <select id="tracker-grade-filter">
+            <option value="">All grades</option><option value="pending">Pending</option><option value="win">Win</option>
+            <option value="loss">Loss</option><option value="push">Push</option>
+          </select></label>
+        </div>
         <p id="tracker-empty" hidden>No bets logged yet.</p>
         <ul id="tracker-bets"></ul>
       </section>
