@@ -16,7 +16,23 @@ const metricIds = ['#tracker-record', '#tracker-net', '#tracker-roi'];
 const empty = document.querySelector('#tracker-empty');
 const search = document.querySelector('#tracker-search');
 const gradeFilter = document.querySelector('#tracker-grade-filter');
+const performanceRange = document.querySelector('#tracker-performance-range');
 let accountBets = [];
+
+const centralDate = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+function betsInRange(bets, days, now = new Date()) {
+  if (!days) return bets;
+  const parts = centralDate.formatToParts(now);
+  const part = type => Number(parts.find(p => p.type === type).value);
+  const today = new Date(Date.UTC(part('year'), part('month') - 1, part('day')));
+  const end = today.toISOString().slice(0, 10);
+  today.setUTCDate(today.getUTCDate() - days + 1);
+  const start = today.toISOString().slice(0, 10);
+  return bets.filter(bet => bet.date >= start && bet.date <= end);
+}
 
 function filterBets(bets, query, grade) {
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -67,7 +83,7 @@ function renderProfitChart(bets) {
   chart.replaceChildren();
   if (!points.length) {
     const message = document.createElement('p');
-    message.textContent = 'Grade a bet to see your profit history.';
+    message.textContent = 'No settled bets in this date range.';
     chart.append(message);
     return;
   }
@@ -119,17 +135,22 @@ async function request({ path = '', method = 'GET', data } = {}) {
 async function loadBets() {
   const current = revision;
   const version = ++loadVersion;
-  const { bets, performance } = await request();
+  const { bets } = await request();
   if (current !== revision || version !== loadVersion) return;
   account.hidden = false;
   login.hidden = true;
-  const { net, roi, wins, losses, pushes } = performance;
-  const metrics = [wins + '–' + losses + '–' + pushes, net.toFixed(2) + 'u', roi === null ? '—' : roi.toFixed(2) + '%'];
-  metricIds.forEach((id, index) => { document.querySelector(id).textContent = metrics[index]; });
   accountBets = bets.sort((a, b) => b.date.localeCompare(a.date));
   renderBets();
-  renderProfitChart(accountBets);
-  renderMarkets(accountBets);
+  renderPerformance();
+}
+
+function renderPerformance() {
+  const bets = betsInRange(accountBets, Number(performanceRange?.value));
+  const { net, roi, wins, losses, pushes } = summary(bets);
+  const metrics = [wins + '–' + losses + '–' + pushes, net.toFixed(2) + 'u', roi === null ? '—' : roi.toFixed(2) + '%'];
+  metricIds.forEach((id, index) => { document.querySelector(id).textContent = metrics[index]; });
+  renderProfitChart(bets);
+  renderMarkets(bets);
 }
 
 function renderBets() {
@@ -167,6 +188,7 @@ function clearAccount(message) {
   document.querySelector('#tracker-market-results').replaceChildren();
   search.value = '';
   gradeFilter.value = '';
+  if (performanceRange) performanceRange.value = '0';
   list.replaceChildren();
   metricIds.forEach(id => { document.querySelector(id).textContent = ''; });
   empty.hidden = true;
@@ -202,6 +224,7 @@ if (local || await stagingAvailable()) {
   login.elements.password.required = !local;
   search.addEventListener('input', renderBets);
   gradeFilter.addEventListener('change', renderBets);
+  performanceRange?.addEventListener('change', renderPerformance);
   login.hidden = false;
   status.textContent = local ? 'Enter a test access key from the local preview server.' : 'Sign in with your staging test account.';
   entry.hidden = !/^\d{1,12}$/.test(gameId ?? '') || !date;
