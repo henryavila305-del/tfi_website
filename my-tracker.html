@@ -9,6 +9,26 @@
   <link rel="stylesheet" href="./styles.css">
   
   <script type="module" src="./my-tracker.mjs"></script>
+  <style>
+    .tracker-panel { padding: clamp(16px, 3vw, 26px); margin-block: 18px; background: #121913; border: 1px solid #354135; border-radius: 12px; }
+    .tracker-panel h2 { margin-top: 0; font: 800 24px/1.2 Arial, sans-serif; }
+    .tracker-metrics, .tracker-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+    .tracker-metrics { margin: 0 0 16px; }
+    .tracker-metrics div { border: 1px solid #354135; border-radius: 8px; padding: 12px; }
+    .tracker-metrics dt { color: #c0ccbc; font-size: .85rem; }
+    .tracker-metrics dd { margin: 4px 0 0; font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .tracker-fields label, #tracker-login label { display: grid; gap: 6px; min-width: 0; }
+    #tracker-entry input, #tracker-entry select, #tracker-login input, #tracker-bets select {
+      color: #f1f5ed; background: #0b100c; border: 1px solid #576950; border-radius: 6px;
+      min-height: 44px; padding: 7px 10px; font: inherit;
+    }
+    #tracker-login label { margin-bottom: 12px; max-width: 420px; }
+    .tracker-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    #tracker-entry button { margin-top: 14px; }
+    #tracker-bets { list-style: none; padding: 0; }
+    #tracker-bets li { padding: 10px 0; border-bottom: 1px solid #354135; }
+    #tracker-bets label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+  </style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -25,7 +45,7 @@
     <h1>My Tracker</h1>
     <p>Private NFL tracker beta for approved test accounts.</p>
     <p id="tracker-status" role="status">Test access is available in the local preview.</p>
-    <form id="tracker-login" hidden>
+    <form id="tracker-login" class="tracker-panel" hidden>
       <div id="tracker-local-fields"><label>Test access key <input name="token" type="password" autocomplete="off"></label></div>
       <div id="tracker-hosted-fields" hidden>
         <label>Test email <input name="email" type="email" autocomplete="username"></label>
@@ -34,19 +54,31 @@
       <button class="button small" type="submit">Open tracker</button>
     </form>
     <section id="tracker-account" hidden>
-      <p id="tracker-report"></p>
-      <button class="button small outline" id="tracker-export" type="button">Export CSV</button>
-      <button class="button small outline" id="tracker-signout" type="button">Close tracker</button>
-      <form id="tracker-entry" hidden style="margin-block: 20px">
+      <div class="tracker-panel">
+        <dl class="tracker-metrics">
+          <div><dt>Record (W–L–P)</dt><dd id="tracker-record"></dd></div>
+          <div><dt>Net profit</dt><dd id="tracker-net"></dd></div>
+          <div><dt>ROI</dt><dd id="tracker-roi"></dd></div>
+        </dl>
+        <div class="tracker-actions">
+          <button class="button small outline" id="tracker-export" type="button">Export CSV</button>
+          <button class="button small outline" id="tracker-signout" type="button">Sign out</button>
+        </div>
+      </div>
+      <form id="tracker-entry" class="tracker-panel" hidden>
+        <h2>Log a bet</h2>
         <p id="tracker-matchup"></p>
+        <div class="tracker-fields">
         <label>Market <select name="market"><option>Moneyline</option><option>Spread</option><option>Total</option><option>Player prop</option></select></label>
         <label>Selection <input name="selection" required maxlength="120"></label>
         <label>American odds <input name="odds" type="number" step="1" required></label>
         <label>Stake in units <input name="units" type="number" min="0.01" max="10000" step="0.01" required></label>
+        </div>
         <button class="button small" type="submit">Log bet</button>
       </form>
       <p id="tracker-no-match">To log a bet, <a href="./scores.html?sport=nfl">choose an NFL game</a> and open matchup research.</p>
       <h2>My bets</h2>
+      <p id="tracker-empty" hidden>No bets logged yet.</p>
       <ul id="tracker-bets"></ul>
     </section>
   </main>
