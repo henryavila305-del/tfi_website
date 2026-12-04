@@ -54,29 +54,6 @@
 .research-stages summary { cursor: pointer; font-weight: 800; padding-block: .45rem; color: #f1f8e9; }
 .research-stages details[open] summary { color: #b7ff40; }
 .research-stages p, .research-notes dd { margin: .5rem 0 0; }
-.research-example {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 1.25rem;
-  padding: clamp(1rem, 4vw, 2.5rem);
-  background: #151b16;
-  border: 1px solid #46583d;
-}
-.research-example label { display: block; margin-bottom: .35rem; font-weight: 700; }
-.research-example select {
-  min-height: 44px;
-  padding: .45rem 1rem;
-  border: 1px solid #75866c;
-  color: #f1f8e9;
-  background: #101510;
-  font: inherit;
-}
-.research-verdict { background: #101510; padding: 1.2rem; border-left: 4px solid #b7ff40; }
-.research-verdict[data-decision="pass"] { border-left-color: #ffc279; }
-.research-verdict[data-decision="pass"] .research-label { color: #ffc279; }
-.research-verdict output > * { display: block; }
-.research-verdict output strong { font-size: clamp(1.4rem, 4vw, 2rem); margin-block: .5rem; }
-.research-note { color: #c2cdbd; }
 .research-notes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .research-notes dt { font-weight: 800; color: #b7ff40; }
 .research-matchup { border-top: 1px solid #3b483a; padding-top: 1.5rem; }
@@ -85,5 +62,5 @@
   .research-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
-  .research-stages, .research-example, .research-notes { grid-template-columns: minmax(0, 1fr); }
+  .research-stages, .research-notes { grid-template-columns: minmax(0, 1fr); }
 }

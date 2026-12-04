@@ -59,23 +59,3 @@ async function loadMatchup() {
     status.textContent = 'Matchup data is temporarily unavailable. Try again from NFL Live Scores.';
   }
 }
-
-const examplePrice = document.querySelector('#example-price');
-const exampleVerdict = document.querySelector('#example-verdict');
-const exampleDecision = document.querySelector('#example-decision');
-const exampleExplanation = document.querySelector('#example-explanation');
-const exampleCutoff = 150;
-
-function updatePriceExample() {
-  const price = Number(examplePrice.value);
-  const eligible = price <= exampleCutoff;
-  const breakEven = (100 * price / (price + 100)).toFixed(1);
-  const reason = eligible ? 'The quote clears the example cutoff.' : 'The quote is worse than the example cutoff.';
-  exampleVerdict.dataset.decision = eligible ? 'eligible' : 'pass';
-  exampleDecision.textContent = eligible ? 'Eligible for ranking' : 'Pass at this price';
-  exampleExplanation.textContent = `${breakEven}% break-even at −${price}. ${reason}`;
-}
-
-examplePrice.disabled = false;
-examplePrice.addEventListener('change', updatePriceExample);
-updatePriceExample();
