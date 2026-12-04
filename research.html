@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="NFL matchup research from The Favorite Index.">
-  <title>Analytics | The Favorite Index</title>
+  <meta name="description" content="See how The Favorite Index verifies, compares, and ranks its Top 3 picks.">
+  <title>Pick Research | The Favorite Index</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./research.mjs"></script>
@@ -15,21 +15,71 @@
     <nav aria-label="TFI navigation" style="display: flex; flex-wrap: wrap; gap: 12px 22px">
       <a href="./">The Favorite Index</a>
       <a href="./scores.html">Live Scores</a>
-      <a href="./research.html" aria-current="page">Analytics</a>
+      <a href="./research.html" aria-current="page">Pick Research</a>
       <a href="./my-tracker.html">My Tracker</a>
     </nav>
   </header>
-  <main id="main" class="wrap" style="padding-block: 32px; max-width: 920px" tabindex="-1">
-    <h1>NFL Matchup Research</h1>
-    <p id="matchup-status" role="status">Open a game from Live Scores to see its matchup details.</p>
-    <section id="matchup" aria-labelledby="matchup-title" hidden>
-      <h2 id="matchup-title"></h2>
-      <p id="matchup-details"></p>
-      <p id="matchup-score" hidden></p>
-      <p id="matchup-records" hidden></p>
-      <p id="matchup-source" class="scoreboard-meta"></p>
+  <main id="main" class="wrap research-page" tabindex="-1">
+    <section class="research-hero" aria-labelledby="research-title">
+      <p class="research-label">TFI TOP 3 METHODOLOGY</p>
+      <h1 id="research-title">HOW A PICK<br><span>EARNS ITS SPOT</span></h1>
+      <p>Three moneyline favorites from three different games. Every candidate has to clear the same checks before the matchup and the price earn it a rank.</p>
+      <a class="button small outline" href="#research-example">Try a price change</a>
     </section>
-    <p><a class="button small outline" href="./scores.html?sport=nfl">Open NFL Live Scores</a></p>
+
+    <section class="research-section" aria-labelledby="board-title">
+      <h2 id="board-title">From the slate to the Top 3</h2>
+      <ol class="research-stages">
+        <li><details open><summary>Verify the game</summary><p>Confirm the start time and venue. Check starters, lineups, and injuries against league or team reporting. Hold the pick if an unresolved update could change the case.</p></details></li>
+        <li><details><summary>Find the matchup edge</summary><p>Write down the two strongest matchup facts and the clearest risk. In MLB, that might be the starting pitcher, the opponent’s splits, and a tired bullpen. In the NBA, it might be shot profile, active lineups, and rest.</p></details></li>
+        <li><details><summary>Check the price</summary><p>Save the sportsbook, moneyline, and time checked. Compare the quoted price with the worst price the evidence can support. If the line moves past that cutoff, pass or reassess.</p></details></li>
+        <li><details><summary>Rank and publish</summary><p>Recheck decisive news and odds. Rank the eligible favorites by matchup strength, price, and evidence quality. Leave a spot open when fewer than three qualify.</p></details></li>
+      </ol>
+    </section>
+
+    <section id="research-example" class="research-example research-section" aria-labelledby="example-title">
+      <div>
+        <p class="research-label">ILLUSTRATIVE MATCHUP</p>
+        <h2 id="example-title">Same team. Different price.</h2>
+        <p>A home favorite has a confirmed starter and a fresher bullpen. Its lineup still struggles against left-handed pitching. For this example, the worst acceptable price is <strong>−150</strong>.</p>
+        <label for="example-price">Quoted moneyline</label>
+        <select id="example-price" disabled>
+          <option value="135">−135</option>
+          <option value="150">−150</option>
+          <option value="175">−175</option>
+        </select>
+      </div>
+      <div class="research-verdict" id="example-verdict" data-decision="eligible">
+        <div class="research-label">PRICE CHECK</div>
+        <output id="example-output" for="example-price">
+          <strong id="example-decision">Eligible for ranking</strong>
+          <span id="example-explanation">57.4% break-even at −135. The quote clears the example cutoff.</span>
+        </output>
+        <p class="research-note">Break-even is the win rate the price requires. TFI’s assessment of the matchup is a separate judgment.</p>
+      </div>
+    </section>
+
+    <section class="research-section" aria-labelledby="notes-title">
+      <h2 id="notes-title">What goes into a pick’s research notes</h2>
+      <dl class="research-notes">
+        <div><dt>Why it made the card</dt><dd>Two matchup facts, with links and when they were checked.</dd></div>
+        <div><dt>What could change the call</dt><dd>The biggest risk, an availability update, or a price cutoff.</dd></div>
+        <div><dt>What was published</dt><dd>The selection, sportsbook, quoted line, and time checked in Central Time.</dd></div>
+      </dl>
+    </section>
+
+    <section class="research-section research-matchup" aria-labelledby="matchup-heading">
+      <h2 id="matchup-heading">NFL Matchup Lookup</h2>
+      <p id="matchup-status" role="status">Open a game from Live Scores to see its matchup details.</p>
+      <section id="matchup" aria-labelledby="matchup-title" hidden>
+        <h3 id="matchup-title"></h3>
+        <p id="matchup-details"></p>
+        <p id="matchup-score" hidden></p>
+        <p id="matchup-records" hidden></p>
+        <p id="matchup-source" class="scoreboard-meta"></p>
+      </section>
+      <p><a class="button small outline" href="./scores.html?sport=nfl">Open NFL Live Scores</a></p>
+    </section>
   </main>
 </body>
 </html>
