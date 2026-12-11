@@ -4,7 +4,7 @@ import {latestCard,cardSummary} from './top-three-core.mjs';
 const board=document.querySelector('.completed-board');
 const templates=[...board.querySelectorAll('.ranked-pick')].map(p=>p.cloneNode(true));
 const check=templates[0].querySelector('.result-pill svg').cloneNode(true);
-const logos={'Texas State Bobcats':['ncaa','326'],'Los Angeles Lakers':['nba','lal'],'Nashville Predators':['nhl','nsh'],'Memphis Grizzlies':['nba','mem'],'Utah Utes':['ncaa','254'],'Edmonton Oilers':['nhl','edm'],'Dallas Mavericks':['nba','dal'],'New York Islanders':['nhl','nyi'],'Buffalo Bills':['nfl','buf'],'Denver Broncos':['nfl','den'],'New York Giants':['nfl','nyg'],'Boston Bruins':['nhl','bos'],'Minnesota Wild':['nhl','min'],'Oklahoma City Thunder':['nba','okc'],'Colorado Avalanche':['nhl','col']};
+const logos={'Los Angeles Kings':['nhl','la'],'Tennessee Volunteers':['ncaa','2633'],'Texas State Bobcats':['ncaa','326'],'Los Angeles Lakers':['nba','lal'],'Nashville Predators':['nhl','nsh'],'Memphis Grizzlies':['nba','mem'],'Utah Utes':['ncaa','254'],'Edmonton Oilers':['nhl','edm'],'Dallas Mavericks':['nba','dal'],'New York Islanders':['nhl','nyi'],'Buffalo Bills':['nfl','buf'],'Denver Broncos':['nfl','den'],'New York Giants':['nfl','nyg'],'Boston Bruins':['nhl','bos'],'Minnesota Wild':['nhl','min'],'Oklahoma City Thunder':['nba','okc'],'Colorado Avalanche':['nhl','col']};
 let busy=false;
 async function refresh() {
   if(busy || document.hidden)return;
@@ -18,12 +18,12 @@ async function refresh() {
     const date=new Date(`${card.date}T12:00:00Z`);
     const label=date.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
     const summary=cardSummary(card.picks);
-    const nodes=card.picks.map((pick,i)=>{
+    const nodes=card.picks.flatMap((pick,i)=>{
+      if(!pick) return [];
       const el=templates[i].cloneNode(true);
       el.className='ranked-pick';
       const badge=el.querySelector('.team-badge');badge.replaceChildren();
       const pill=el.querySelector('.result-pill');pill.replaceChildren();
-      if(!pick){el.querySelector('.pick-copy>span').textContent='AWAITING PUBLICATION';el.querySelector('h2').textContent='COMING SOON';el.querySelector('.pick-copy p').textContent='';return el;}
       const logo=logos[pick.pick_team];
       if(logo){const img=document.createElement('img');img.src=`https://a.espncdn.com/i/teamlogos/${logo[0]}/500/${logo[1]}.png`;img.alt='';img.width=58;img.height=58;img.addEventListener('error',()=>{badge.textContent=pick.pick_team.split(' ').map(s=>s[0]).join('');},{once:true});badge.append(img);}else badge.textContent=pick.pick_team.split(' ').map(s=>s[0]).join('');
       el.querySelector('.pick-copy>span').textContent=`${pick.sport} / VS ${pick.opponent}`;

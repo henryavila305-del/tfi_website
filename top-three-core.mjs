@@ -11,6 +11,7 @@ export function cardSummary(picks) {
   const wins=picks.filter(p=>p?.status==='win').length;
   const losses=picks.filter(p=>p?.status==='loss').length;
   const pushes=picks.filter(p=>p?.status==='push').length;
-  const complete=picks.every(p=>p && p.status!=='pending');
+  const published=picks.filter(Boolean);
+  const complete=published.length>0 && published.every(p=>p.status!=='pending');
   return {complete,text:complete ? `${wins}–${losses}${pushes?`–${pushes}`:''}${wins===3?' SWEEP.':' FINAL.'}` : `${wins}–${losses} · IN PROGRESS`};
 }
