@@ -6,5 +6,9 @@ const card=latestCard(rows);assert.deepEqual(card.picks.map(p=>p.category),['Top
 assert.equal(cardSummary(latestCard([pick(1,'2026-11-10','pending'),...rows]).picks).complete,false);
 assert.equal(latestCard([{...pick(1),category:'Main Premium'}]),null);
 assert.throws(()=>latestCard([pick(1),pick(1)]));assert.throws(()=>latestCard({}));
+const replaced=[{...pick(2,'2026-11-09','void'),pick_team:'Postponed Team'},{...pick(2,'2026-11-09','pending'),pick_team:'Replacement Team'},pick(1),pick(3)];
+assert.equal(latestCard(replaced).picks[1].pick_team,'Replacement Team');
+assert.equal(latestCard([pick(2,'2026-11-09','void')]).picks[1].status,'void');
+assert.equal(cardSummary([pick(1),pick(2,'2026-11-09','void'),pick(3)]).text,'2–0 FINAL.');
 assert.equal(cardSummary([pick(1),pick(2),pick(3)]).text,'3–0 SWEEP.');
 console.log('Passed: latest date, rank order, partial cards, duplicate rejection, Premium exclusion, honest results.');

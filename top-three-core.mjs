@@ -4,8 +4,12 @@ export function latestCard(rows) {
   const date = valid.map(p=>p.game_date).sort().at(-1);
   if (!date) return null;
   const picks = valid.filter(p=>p.game_date===date);
-  if (new Set(picks.map(p=>p.category)).size!==picks.length) throw new Error('Duplicate ranks');
-  return {date,picks:[3,2,1].map(rank=>picks.find(p=>p.category===`Top 3 #${rank}`)||null)};
+  return {date,picks:[3,2,1].map(rank=>{
+    const ranked=picks.filter(p=>p.category===`Top 3 #${rank}`);
+    const active=ranked.filter(p=>p.status!=='void');
+    if(active.length>1) throw new Error('Duplicate active ranks');
+    return active[0]||ranked[0]||null;
+  })};
 }
 export function cardSummary(picks) {
   const wins=picks.filter(p=>p?.status==='win').length;
